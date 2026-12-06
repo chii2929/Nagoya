@@ -56,14 +56,15 @@
     /* Sticky Day header positioned cleanly right below the sticky nav bar */
     .day-sticky-header {
       position: sticky;
-      top: 10px;
+      top: 58px;
       z-index: 20;
     }
     @media (min-width: 640px) {
       .day-sticky-header {
-        top: 68px;
+        top: 122px;
       }
     }
+    .z-25 { z-index: 25; }
 
     /* Safe area bottom padding for mobile app bar */
     .pb-safe {
@@ -476,6 +477,13 @@
         </div>
       </div>
 
+      <!-- Sticky Day Quick-Jump Bar (D1–D15) -->
+      <div id="dayQuickNavWrap" class="sticky top-2 sm:top-[66px] z-25 glass-card rounded-2xl px-2.5 py-2 shadow-md">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="dayQuickNavBar">
+          <!-- Dynamically populated D1 2/10 ... D15 2/24 -->
+        </div>
+      </div>
+
       <!-- Expandable Daily Accordion List -->
       <div id="itineraryList" class="space-y-3">
         <!-- Dynamically rendered Day 1 - Day 15 -->
@@ -579,21 +587,27 @@
     </section>
 
     <!-- ==================== TAB: FOOD MAP ==================== -->
-    <section id="view-foodmap" class="hidden space-y-4">
+    <section id="view-foodmap" class="hidden space-y-3.5">
       <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="font-display text-base sm:text-lg font-bold text-slateink">🍽️ 分區美食地圖（依抵達順序整理）</h2>
             <p class="text-xs text-slate-500 mt-0.5">整合你的 Google Maps 儲存清單與 Threads / Tabelog 高分推薦！點擊卡片可於地圖定位，按住「⋮⋮」自由拖曳排序。</p>
           </div>
-          <button onclick="openFoodModal()" class="px-4 py-2.5 rounded-xl bg-warmwood hover:bg-amber-800 text-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1">
-            <span>＋</span> 新增美食
-          </button>
-        </div>
-
-        <!-- Region Filter Pills (in arrival order) -->
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="foodRegionBar">
-          <!-- Dynamically populated -->
+          <div class="flex items-center gap-2 flex-wrap">
+            <a
+              href="https://maps.app.goo.gl/7skLwsYj1ZmTw9BGA"
+              target="_blank"
+              rel="noopener"
+              class="px-3 py-2 rounded-xl bg-white hover:bg-ice/60 border border-slate-200 text-slate-700 text-xs font-bold shadow-xs transition flex items-center gap-1 whitespace-nowrap"
+              title="開啟你即時更新的 Google Maps 原始清單"
+            >
+              <span>📍</span> 開啟我的 Maps 清單
+            </a>
+            <button onclick="openFoodModal()" class="px-4 py-2 rounded-xl bg-warmwood hover:bg-amber-800 text-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1">
+              <span>＋</span> 新增美食
+            </button>
+          </div>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
@@ -616,11 +630,28 @@
 
       <!-- Interactive Leaflet Map Container -->
       <div class="glass-card rounded-2xl p-3 sm:p-4 space-y-2">
-        <div class="flex items-center justify-between text-xs text-slate-600">
-          <span class="font-bold text-slateink">🗺️ 互動位置對照地圖（點擊標記或下方清單即可跳轉定位）</span>
-          <span id="foodMapCount" class="text-pine font-bold">顯示 0 間</span>
+        <div class="flex items-center justify-between gap-2 flex-wrap text-xs text-slate-600">
+          <span class="font-bold text-slateink">🗺️ 互動位置對照地圖（點擊標記或下方清單跳轉定位）</span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="mapTileToggleBtn"
+              onclick="toggleFoodMapTile()"
+              class="px-2.5 py-1 rounded-lg bg-white hover:bg-ice/60 border border-slate-200 text-[11px] font-bold text-slate-700 transition"
+            >
+              切換底圖：Google 地圖
+            </button>
+            <span id="foodMapCount" class="text-pine font-bold">顯示 0 間</span>
+          </div>
         </div>
         <div id="foodLeafletMap" class="w-full h-64 sm:h-80 rounded-xl border border-slate-200 z-10 overflow-hidden bg-ice/40"></div>
+      </div>
+
+      <!-- Sticky Region Filter Pills (pinned while scrolling food list!) -->
+      <div class="sticky top-2 sm:top-[66px] z-25 glass-card rounded-2xl px-2.5 py-2 shadow-md">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="foodRegionBar">
+          <!-- Dynamically populated -->
+        </div>
       </div>
 
       <!-- Draggable Food Cards List -->
@@ -1105,6 +1136,8 @@
             <option value="交通問路">🚅 交通問路</option>
             <option value="購物免稅">🛍️ 購物免稅</option>
             <option value="滑雪溫泉">⛷️ 滑雪溫泉</option>
+            <option value="教練會說(英)">🏂 教練會說(英)</option>
+            <option value="滑雪回應(英)">💬 滑雪回應(英)</option>
             <option value="日常禮貌">✨ 日常禮貌</option>
           </select>
         </div>
@@ -1248,8 +1281,8 @@
           <textarea id="fdFeature" rows="2" placeholder="必吃餐點、排隊攻略、營業時間提醒..." class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40"></textarea>
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Google Maps 連結</label>
-          <input type="text" id="fdMapsUrl" placeholder="留白將自動產生 Google Maps 搜尋連結" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40" />
+          <label class="block text-xs font-bold text-slate-600 mb-1">Google Maps 連結（貼上含 @座標 的網址會自動填入經緯度！）</label>
+          <input type="text" id="fdMapsUrl" oninput="autoParseMapsCoords(this.value)" placeholder="貼上 Google Maps 網址，或留白自動產生搜尋連結" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -1311,7 +1344,7 @@
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const STORAGE_KEY = 'japan_winter_solo_trip_2027_v3';
+    const STORAGE_KEY = 'japan_winter_solo_trip_2027_v4';
 
     const CATEGORIES = {
       '全部': { icon: '✨', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-200' },
@@ -1388,6 +1421,8 @@
       '交通問路': { icon: '🚅', bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
       '購物免稅': { icon: '🛍️', bg: 'bg-pink-50', text: 'text-pink-700', border: 'border-pink-200' },
       '滑雪溫泉': { icon: '⛷️', bg: 'bg-cyan-50', text: 'text-cyan-800', border: 'border-cyan-200' },
+      '教練會說(英)': { icon: '🏂', bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
+      '滑雪回應(英)': { icon: '💬', bg: 'bg-violet-50', text: 'text-violet-800', border: 'border-violet-200' },
       '日常禮貌': { icon: '✨', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200' }
     };
 
@@ -1662,7 +1697,37 @@
           { id: 'p18', category: '購物免稅', zh: '請問可以試穿嗎？', ja: '試着してもいいですか？', reading: 'Shi-cha-ku shi-te mo ī de-su ka?', en: 'Can I try this on?' },
           { id: 'p19', category: '滑雪溫泉', zh: '我是單板新手，想租單板雪具跟雪衣。', ja: '初心者です。スノーボードセットとウェアを借りたいです。', reading: 'Sho-shin-sha de-su. Su-nō-bō-do set-to to u-e-a o ka-ri-ta-i de-su', en: 'I am a beginner. I would like to rent snowboard gear and wear.' },
           { id: 'p20', category: '滑雪溫泉', zh: '請問可以純泡湯（日歸溫泉）嗎？', ja: '日帰り温泉は利用できますか？', reading: 'Hi-ga-e-ri on-sen wa ri-yō de-ki-ma-su ka?', en: 'Is day-use hot spring available?' },
-          { id: 'p21', category: '日常禮貌', zh: '請問洗手間在哪裡？', ja: 'トイレはどこですか？', reading: 'To-i-re wa do-ko de-su ka?', en: 'Where is the restroom?' }
+          { id: 'p21', category: '日常禮貌', zh: '請問洗手間在哪裡？', ja: 'トイレはどこですか？', reading: 'To-i-re wa do-ko de-su ka?', en: 'Where is the restroom?' },
+          // 單板滑雪英文課：教練最常說的話（聽力先預習！）
+          { id: 'p22', category: '教練會說(英)', zh: '你是左腳在前（Regular）還是右腳在前（Goofy）？', ja: 'Regular (左腳前) / Goofy (右腳前)', reading: '教練第一句必問！決定雪板固定器方向', en: 'Are you regular or goofy footed?' },
+          { id: 'p23', category: '教練會說(英)', zh: '膝蓋微彎、重心放低，身體保持放鬆！', ja: '膝蓋彎曲＝最重要口訣', reading: '膝蓋打直最容易摔，聽到 knees 就彎下去！', en: 'Bend your knees and keep your posture relaxed.' },
+          { id: 'p24', category: '教練會說(英)', zh: '把重心壓在「前腳」，不要往後仰！', ja: '重心壓前腳（新手最常重心偏後）', reading: '害怕時會不自覺後仰，聽到 front foot 就往前壓', en: 'Put more weight on your front foot. Don’t lean back!' },
+          { id: 'p25', category: '教練會說(英)', zh: '腳跟鋼邊（後刃）／ 腳尖鋼邊（前刃）', ja: 'Heel edge (後刃煞車) / Toe edge (前刃煞車)', reading: 'Heel = 腳跟往後坐；Toe = 腳尖踮腳往前壓', en: 'Use your heel edge to slow down. / Switch to your toe edge.' },
+          { id: 'p26', category: '教練會說(英)', zh: '腳尖翹起來（煞車用後刃）／ 壓低腳尖（加速或換前刃）', ja: '翹腳尖＝立起後刃煞車', reading: 'Toes up 會減速停止；Toes down 板子會開始往下滑', en: 'Lift your toes up to brake! / Push your toes down gently.' },
+          { id: 'p27', category: '教練會說(英)', zh: '眼神看你要去的方向，不要低頭看雪板！', ja: '頭看哪裡，板子就去哪裡', reading: 'Look uphill = 看山上；Look across the slope = 看斜坡橫向', en: 'Look where you want to go, not down at your board.' },
+          { id: 'p28', category: '教練會說(英)', zh: '先單腳扣固定器，用後腳推雪滑行（Skating）', ja: '上下纜車必學單腳滑行', reading: 'Skate = 像滑滑板一樣單腳推著走', en: 'Strap in your front foot only and skate to the lift.' },
+          { id: 'p29', category: '教練會說(英)', zh: '我們來練「落葉飄」（Falling Leaf）', ja: '新手必學：用後刃左右橫移下山', reading: '靠左右腳輪流踩重一點來控制方向，超安全！', en: 'Let’s practice the falling leaf on your heel edge.' },
+          { id: 'p30', category: '教練會說(英)', zh: '把肩膀對齊雪板，不要亂甩上半身！', ja: '肩膀與雪板平行，別反擰身體', reading: 'Counter-rotate = 上半身亂轉，會害你卡刃摔倒', en: 'Keep your shoulders aligned with your board. Don’t counter-rotate.' },
+          { id: 'p31', category: '教練會說(英)', zh: '現在來試著把板頭對準山下，再轉彎（J-turn / C-turn / S-turn）', ja: '板頭朝下 (Point downhill) → 轉彎煞車', reading: 'J-turn 是直線後轉停；S-turn 是連續左右換刃', en: 'Point your board downhill, then gently turn onto your heel edge.' },
+          { id: 'p32', category: '教練會說(英)', zh: '小心不要卡刃（Catch an edge）！保持鋼邊抬起', ja: '卡刃＝下坡側鋼邊插進雪裡會瞬間摔飛', reading: '滑後刃時絕不能讓前刃碰到雪，反之亦然', en: 'Watch out so you don’t catch your downhill edge!' },
+          { id: 'p33', category: '教練會說(英)', zh: '摔倒時不要用手掌撐地！抱胸或用前臂緩衝', ja: '防手腕骨折最重要指令', reading: '握拳收下巴，用屁股或前臂落地', en: 'When you fall, make fists and don’t put your hands out!' },
+          { id: 'p34', category: '教練會說(英)', zh: '坐纜車時板頭朝前，下纜車時站起來直直滑出去！', ja: '上下纜車口訣：Stand up & glide straight', reading: 'Safety bar = 安全護欄；Get off = 下纜車', en: 'Keep your board straight, stand up, and glide off the chairlift.' },
+          { id: 'p35', category: '教練會說(英)', zh: '跟在我後面滑，走我壓出來的雪道軌跡', ja: '跟著教練的路線滑', reading: 'Follow my tracks = 照著我的路線', en: 'Follow me and try to stay in my tracks.' },
+          { id: 'p36', category: '教練會說(英)', zh: '做得很好！剛剛那個轉彎超順！', ja: '教練誇獎你啦！', reading: '聽到這句就代表動作抓對感覺了', en: 'Nice job! That turn was super smooth!' },
+
+          // 單板滑雪英文課：我該如何回應教練
+          { id: 'p37', category: '滑雪回應(英)', zh: '我是完全零基礎的新手，第一次滑單板！', ja: '一開課先報備程度', reading: '讓教練知道從最基礎穿板開始教', en: 'I’m a complete beginner. This is my very first time snowboarding.' },
+          { id: 'p38', category: '滑雪回應(英)', zh: '不好意思，英文可以說慢一點點嗎？', ja: '聽不懂千萬別硬撐，直接說！', reading: 'Myoko 教練都很習慣國際學員，放心問', en: 'Sorry, could you speak a little bit slower, please?' },
+          { id: 'p39', category: '滑雪回應(英)', zh: '可以麻煩再示範一次那個動作嗎？', ja: '看動作比聽英文更直覺', reading: 'Demonstrate = 示範動作', en: 'Could you demonstrate that movement one more time?' },
+          { id: 'p40', category: '滑雪回應(英)', zh: '我不確定自己是左腳還是右腳在前，可以幫我測嗎？', ja: '教練會輕推你或問你滑步習慣來判斷', reading: '第一天不確定方向很正常', en: 'I’m not sure if I’m regular or goofy. Could you help me check?' },
+          { id: 'p41', category: '滑雪回應(英)', zh: '我的雪鞋有點太緊（腳痛）／ 太鬆（腳跟會晃）', ja: '雪鞋不合超難控制板子，馬上調整！', reading: 'Too tight = 太緊；Too loose = 太鬆；Heel lift = 腳跟浮起', en: 'My boots feel too tight / too loose. My heel keeps lifting.' },
+          { id: 'p42', category: '滑雪回應(英)', zh: '我的大腿／小腿超痠，可以稍微休息 2 分鐘嗎？', ja: '單板超耗腿力，累了就喊暫停避免受傷', reading: 'Legs are burning = 腿痠到發燙', en: 'My legs are burning! Could we take a quick break?' },
+          { id: 'p43', category: '滑雪回應(英)', zh: '我剛剛一直往後摔／卡刃，是我身體太往後仰了嗎？', ja: '主動問原因進步最快！', reading: 'Leaning back = 往後仰', en: 'I keep falling backwards. Am I leaning back too much?' },
+          { id: 'p44', category: '滑雪回應(英)', zh: '我覺得這個坡有點陡，我有點害怕，可以先慢慢滑嗎？', ja: '心裡怕就立刻講，安全第一', reading: 'Steep = 陡峭', en: 'This slope feels a bit steep for me. Can we take it slow?' },
+          { id: 'p45', category: '滑雪回應(英)', zh: '我還沒搭過纜車，等一下下纜車可以請你扶我或提醒我嗎？', ja: '第一次下纜車最容易緊張，先說教練會幫你叫停或慢速！', reading: '纜車工作人員也會幫新手減速', en: 'It’s my first time on a chairlift. Could you guide me getting off?' },
+          { id: 'p46', category: '滑雪回應(英)', zh: '我剛剛有摔到屁股／手腕，我先坐一下確認沒事', ja: '摔痛一定要停下來檢查', reading: 'Tailbone = 尾椎；Wrist = 手腕', en: 'I took a hard fall on my tailbone / wrist. Let me rest a second.' },
+          { id: 'p47', category: '滑雪回應(英)', zh: '固定器扣不緊／卡住解不開，可以幫我一下嗎？', ja: '戴厚手套常扣不到 Binding', reading: 'Binding = 固定器；Strap = 綁帶', en: 'My binding is stuck. Could you help me strap in / unstrap?' },
+          { id: 'p48', category: '滑雪回應(英)', zh: '原來如此，我懂了！我再試一次！', ja: '超有禮貌又積極的回應', reading: 'That makes sense = 我懂了', en: 'Oh, that makes sense! Let me try that again!' }
         ]
       };
     }
@@ -2113,6 +2178,7 @@
     }
 
     function renderItinerary() {
+      renderDayQuickNav();
       const listEl = document.getElementById('itineraryList');
       if (!listEl) return;
 
@@ -3013,8 +3079,9 @@
       }
       try {
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(ph.ja.replace(/＿＿/g, ''));
-        utter.lang = 'ja-JP';
+        const isEnglishSnow = ph.category === '教練會說(英)' || ph.category === '滑雪回應(英)';
+        const utter = new SpeechSynthesisUtterance(isEnglishSnow ? ph.en : ph.ja.replace(/＿＿/g, ''));
+        utter.lang = isEnglishSnow ? 'en-US' : 'ja-JP';
         utter.rate = 0.9;
         window.speechSynthesis.speak(utter);
       } catch (err) {
@@ -3033,6 +3100,75 @@
     }
 
     // ==================== FOOD MAP (DRAGGABLE LIST + LEAFLET MAP) ====================
+    function toggleFoodMapTile() {
+      if (!foodLeafletMap) return;
+      if (window.foodTileLayer) foodLeafletMap.removeLayer(window.foodTileLayer);
+      const btn = document.getElementById('mapTileToggleBtn');
+      if (window.foodTileMode === 'google') {
+        window.foodTileMode = 'carto';
+        window.foodTileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 20
+        }).addTo(foodLeafletMap);
+        if (btn) btn.textContent = '切換底圖：簡約清爽版';
+      } else {
+        window.foodTileMode = 'google';
+        window.foodTileLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=zh-TW', {
+          attribution: '&copy; Google Maps',
+          maxZoom: 20
+        }).addTo(foodLeafletMap);
+        if (btn) btn.textContent = '切換底圖：Google 地圖';
+      }
+    }
+
+    function autoParseMapsCoords(urlStr) {
+      if (!urlStr) return;
+      const m = urlStr.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || urlStr.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+      if (m) {
+        const latEl = document.getElementById('fdLat');
+        const lngEl = document.getElementById('fdLng');
+        if (latEl) latEl.value = parseFloat(m[1]).toFixed(5);
+        if (lngEl) lngEl.value = parseFloat(m[2]).toFixed(5);
+        showToast('📍 已自動從 Maps 連結抓到精準座標！');
+      }
+    }
+
+    function renderDayQuickNav() {
+      const bar = document.getElementById('dayQuickNavBar');
+      if (!bar) return;
+      bar.innerHTML = appData.daysMeta.map(d => {
+        const colorKey = (d.color && DAY_BADGE_COLORS[d.color]) ? d.color : 'pine';
+        const hex = DAY_BADGE_COLORS[colorKey].hex;
+        const shortDate = (d.date || '').replace(/\s*\(.+\)/, '');
+        return `
+          <button
+            type="button"
+            onclick="jumpToDay(${d.day})"
+            class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-ice/70 border border-slate-200/90 text-xs font-bold text-slateink whitespace-nowrap transition flex items-center gap-1.5 shrink-0 shadow-2xs"
+          >
+            <span class="w-2 h-2 rounded-full shrink-0" style="background:${hex}"></span>
+            <span>D${d.day}</span>
+            <span class="text-[11px] font-medium text-slate-500">${escapeHtml(shortDate)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function jumpToDay(dayNum) {
+      if (!appData.expandedDays.some(d => Number(d) === Number(dayNum))) {
+        appData.expandedDays.push(Number(dayNum));
+        renderItinerary();
+      }
+      setTimeout(() => {
+        const card = document.querySelector(`[data-day-num="${dayNum}"]`);
+        if (card) {
+          const y = card.getBoundingClientRect().top + window.scrollY - 125;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      }, 40);
+    }
+
     function renderFoodRegionPills() {
       const bar = document.getElementById('foodRegionBar');
       if (!bar) return;
@@ -3081,8 +3217,10 @@
       if (!mapEl || typeof L === 'undefined') return;
       if (!foodLeafletMap) {
         foodLeafletMap = L.map('foodLeafletMap', { scrollWheelZoom: false }).setView([36.15, 137.25], 7);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap'
+        window.foodTileMode = 'google';
+        window.foodTileLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=zh-TW', {
+          attribution: '&copy; Google Maps',
+          maxZoom: 20
         }).addTo(foodLeafletMap);
         foodMarkersLayer = L.layerGroup().addTo(foodLeafletMap);
       }
