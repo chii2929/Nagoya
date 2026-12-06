@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>❄️ 日本中部北陸 15 天冬日獨旅手帳 (1/11 - 1/25)</title>
+  <title>❄️ 日本中部・北陸・妙高 15 天冬日獨旅手帳 (2/10 - 2/24)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SortableJS for smooth touch & mouse drag-and-drop reordering -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+  <!-- Leaflet.js for Interactive Food Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <!-- Google Fonts: Zen Maru Gothic & Noto Sans TC for Japanese storybook warmth -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -251,7 +254,7 @@
               onkeydown="handleHeaderKeydown(event)"
               title="點擊直接編輯旅遊日期"
               class="rounded-md px-1.5 -mx-1 py-0.5 hover:bg-white/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/40 transition cursor-text"
-            >2027/01/11 (一) – 01/25 (一)</span>
+            >2027/02/10 (三) – 02/24 (三)</span>
           </div>
           <div class="flex items-center gap-1.5 group">
             <h1
@@ -275,7 +278,7 @@
             title="點擊直接編輯副標題"
             class="text-xs sm:text-sm text-slate-600 mt-1 rounded-lg px-1.5 -mx-1.5 py-0.5 hover:bg-white/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/40 transition cursor-text"
           >
-            名古屋大本營 × 金澤 × 白川鄉合掌村 × 高山雪見溫泉 × 明寶三天滑雪
+            台中直飛名古屋 × 妙高赤倉單板粉雪 3 天 × 金澤兼六園 × 平日合掌村 × 高山新穗高 × 京都宇治抹茶
           </p>
         </div>
 
@@ -383,6 +386,9 @@
       </button>
       <button onclick="switchTab('hotels')" data-tab="hotels" class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5">
         <span>🏨</span> 飯店整理
+      </button>
+      <button onclick="switchTab('foodmap')" data-tab="foodmap" class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5">
+        <span>🍽️</span> 美食地圖
       </button>
       <button onclick="switchTab('expenses')" data-tab="expenses" class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5">
         <span>💸</span> 支出統計
@@ -497,7 +503,7 @@
               contenteditable="true" spellcheck="false" onblur="saveSectionText(this)" onkeydown="handleHeaderKeydown(event)"
               title="點擊直接編輯標題"
               class="font-display text-base sm:text-lg font-bold text-warmwood rounded-lg px-1.5 -mx-1.5 py-0.5 hover:bg-white/80 focus:bg-white focus:outline-none focus:ring-2 focus:ring-warmwood/40 transition cursor-text"
-            >⏰ 1/11–1/25 關鍵搶票日期提醒</h2>
+            >⏰ 2027/01 月關鍵搶票日期提醒</h2>
             <p class="text-[11px] text-slate-500 mt-0.5">系統會自動依照搶票日期與時間由近到遠排序，打勾完成後自動移至最下方</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -568,6 +574,57 @@
       </div>
 
       <div id="hotelList" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- Dynamically rendered -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB: FOOD MAP ==================== -->
+    <section id="view-foodmap" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display text-base sm:text-lg font-bold text-slateink">🍽️ 分區美食地圖（依抵達順序整理）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">整合你的 Google Maps 儲存清單與 Threads / Tabelog 高分推薦！點擊卡片可於地圖定位，按住「⋮⋮」自由拖曳排序。</p>
+          </div>
+          <button onclick="openFoodModal()" class="px-4 py-2.5 rounded-xl bg-warmwood hover:bg-amber-800 text-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1">
+            <span>＋</span> 新增美食
+          </button>
+        </div>
+
+        <!-- Region Filter Pills (in arrival order) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="foodRegionBar">
+          <!-- Dynamically populated -->
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+            <input
+              type="text"
+              id="foodSearchInput"
+              oninput="renderFoodMap()"
+              placeholder="搜尋店名、料理類型、必點特色或備註..."
+              class="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pine/40"
+            />
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 px-2 cursor-pointer select-none">
+            <input type="checkbox" id="foodOnlySavedCheck" onchange="renderFoodMap()" class="rounded text-pine focus:ring-pine" />
+            <span>只看我的 Maps 清單 ⭐</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Interactive Leaflet Map Container -->
+      <div class="glass-card rounded-2xl p-3 sm:p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-600">
+          <span class="font-bold text-slateink">🗺️ 互動位置對照地圖（點擊標記或下方清單即可跳轉定位）</span>
+          <span id="foodMapCount" class="text-pine font-bold">顯示 0 間</span>
+        </div>
+        <div id="foodLeafletMap" class="w-full h-64 sm:h-80 rounded-xl border border-slate-200 z-10 overflow-hidden bg-ice/40"></div>
+      </div>
+
+      <!-- Draggable Food Cards List -->
+      <div id="foodList" class="space-y-2.5">
         <!-- Dynamically rendered -->
       </div>
     </section>
@@ -1143,6 +1200,75 @@
     </div>
   </div>
 
+  <!-- 9. Food Map Add/Edit Modal -->
+  <div id="foodModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="foodModalTitle" class="font-display text-lg font-bold text-slateink">新增美食清單</h3>
+        <button onclick="closeModal('foodModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+      <form id="foodForm" onsubmit="saveFoodItem(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="editFoodId" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">區域（依抵達順序）*</label>
+            <select id="fdRegion" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-snow focus:outline-none">
+              <option value="妙高赤倉">⛷️ 1. 妙高赤倉</option>
+              <option value="金澤">🦀 2. 金澤</option>
+              <option value="白川鄉・高山">🥩 3. 白川鄉・高山</option>
+              <option value="京都・宇治">🍵 4. 京都・宇治</option>
+              <option value="名古屋">🍗 5. 名古屋</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">類型</label>
+            <input type="text" id="fdType" placeholder="例如：燒肉、拉麵、甜點" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">店名 *</label>
+          <input type="text" id="fdName" required placeholder="例如：味藏天國" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">預估價位</label>
+            <input type="text" id="fdPrice" placeholder="例如：¥2,000–4,000" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">來源標籤</label>
+            <select id="fdSource" class="w-full rounded-xl border border-slate-200 px-3 py-2 bg-snow focus:outline-none">
+              <option value="你的清單">⭐ 你的清單</option>
+              <option value="精選推薦">🔥 精選推薦</option>
+              <option value="自訂新增">✨ 自訂新增</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">特色與必點推薦</label>
+          <textarea id="fdFeature" rows="2" placeholder="必吃餐點、排隊攻略、營業時間提醒..." class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Google Maps 連結</label>
+          <input type="text" id="fdMapsUrl" placeholder="留白將自動產生 Google Maps 搜尋連結" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-pine/40" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">緯度 lat（選填，留白自動定區）</label>
+            <input type="number" step="any" id="fdLat" placeholder="例如：36.5613" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">經度 lng（選填，留白自動定區）</label>
+            <input type="number" step="any" id="fdLng" placeholder="例如：136.6562" class="w-full rounded-xl border border-slate-200 px-3 py-2 focus:outline-none" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('foodModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-warmwood hover:bg-amber-800 text-white font-bold">儲存美食</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slateink text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
     已儲存變更
@@ -1155,7 +1281,7 @@
 
   <!-- Mobile Fixed Bottom Navigation Bar (App Style) -->
   <nav aria-label="手機版底部導覽列" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/88 backdrop-blur-xl border-t border-slate-200/80 shadow-[0_-6px_24px_rgba(45,58,69,0.08)] px-1.5 pt-1.5 pb-safe">
-    <div class="grid grid-cols-5 gap-1">
+    <div class="grid grid-cols-6 gap-0.5">
       <button onclick="switchTab('itinerary')" data-tab="itinerary" class="tab-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition">
         <span class="text-base leading-none mb-1">📅</span>
         <span>行程</span>
@@ -1167,6 +1293,10 @@
       <button onclick="switchTab('hotels')" data-tab="hotels" class="tab-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition">
         <span class="text-base leading-none mb-1">🏨</span>
         <span>飯店</span>
+      </button>
+      <button onclick="switchTab('foodmap')" data-tab="foodmap" class="tab-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition">
+        <span class="text-base leading-none mb-1">🍽️</span>
+        <span>美食</span>
       </button>
       <button onclick="switchTab('expenses')" data-tab="expenses" class="tab-btn-mobile flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition">
         <span class="text-base leading-none mb-1">💸</span>
@@ -1181,7 +1311,7 @@
 
   <!-- ==================== JAVASCRIPT LOGIC ==================== -->
   <script>
-    const STORAGE_KEY = 'japan_winter_solo_trip_2027_v2';
+    const STORAGE_KEY = 'japan_winter_solo_trip_2027_v3';
 
     const CATEGORIES = {
       '全部': { icon: '✨', bg: 'bg-slate-100', text: 'text-slate-700', border: 'border-slate-200' },
@@ -1261,22 +1391,31 @@
       '日常禮貌': { icon: '✨', bg: 'bg-sky-50', text: 'text-sky-700', border: 'border-sky-200' }
     };
 
+    const FOOD_REGIONS = [
+      { key: '全部', label: '✨ 全部區域', center: [36.15, 137.25], zoom: 7 },
+      { key: '妙高赤倉', label: '⛷️ 1. 妙高赤倉', center: [36.8920, 138.1785], zoom: 15 },
+      { key: '金澤', label: '🦀 2. 金澤', center: [36.5680, 136.6580], zoom: 13 },
+      { key: '白川鄉・高山', label: '🥩 3. 白川鄉・高山', center: [36.1429, 137.2560], zoom: 13 },
+      { key: '京都・宇治', label: '🍵 4. 京都・宇治', center: [34.8904, 135.8045], zoom: 14 },
+      { key: '名古屋', label: '🍗 5. 名古屋', center: [35.1680, 136.9060], zoom: 12 }
+    ];
+
     const DEFAULT_DAYS_META = [
-      { day: 1,  isoDate: '2027-01-11', date: '1/11 (一)', city: '名古屋', theme: '抵達暖身・重口味美食第一餐' },
-      { day: 2,  isoDate: '2027-01-12', date: '1/12 (二)', city: '名古屋 → 金澤', theme: '喫茶店早餐・補裝備・傍晚輕裝搭車去金澤' },
-      { day: 3,  isoDate: '2027-01-13', date: '1/13 (三)', city: '金澤', theme: '海鮮丼・兼六園雪景・21世紀美術館' },
-      { day: 4,  isoDate: '2027-01-14', date: '1/14 (四)', city: '金澤 → 合掌村 → 高山', theme: '童話合掌村踩雪・傍晚進高山吃飛驒牛' },
-      { day: 5,  isoDate: '2027-01-15', date: '1/15 (五)', city: '高山市', theme: '宮川朝市・木造老街・雪景咖啡廳' },
-      { day: 6,  isoDate: '2027-01-16', date: '1/16 (六)', city: '高山 ↔ 平湯溫泉', theme: '夢幻雪見露天日歸溫泉・高山拉麵' },
-      { day: 7,  isoDate: '2027-01-17', date: '1/17 (日)', city: '高山 → 郡上八幡', theme: '水鄉小鎮散步・早睡備戰滑雪' },
-      { day: 8,  isoDate: '2027-01-18', date: '1/18 (一)', city: '郡上 / 明寶雪場', theme: '明寶滑雪 Day 1（平日）・新手中文拼團教練課' },
-      { day: 9,  isoDate: '2027-01-19', date: '1/19 (二)', city: '郡上 / 明寶雪場', theme: '明寶滑雪 Day 2（平日）・滑完泡湯星館溫泉' },
-      { day: 10, isoDate: '2027-01-20', date: '1/20 (三)', city: '明寶 → 名古屋', theme: '明寶滑雪 Day 3（平日）・傍晚回名古屋連住 5 晚' },
-      { day: 11, isoDate: '2027-01-21', date: '1/21 (四)', city: '名古屋 / 名花之里', theme: '睡到自然醒舒緩鐵腿・冬季點燈花海' },
-      { day: 12, isoDate: '2027-01-22', date: '1/22 (五)', city: '名古屋近郊', theme: '彈性日：犬山城老街 / 熱田神宮 / 吉卜力' },
-      { day: 13, isoDate: '2027-01-23', date: '1/23 (六)', city: '名古屋', theme: '大須商店街散步・特色咖啡廳慢活' },
-      { day: 14, isoDate: '2027-01-24', date: '1/24 (日)', city: '名古屋', theme: '百貨榮商圈大血拚・鰻魚飯三吃收尾' },
-      { day: 15, isoDate: '2027-01-25', date: '1/25 (一)', city: '名古屋 → 台北', theme: '打包戰利品・機場採買平安返家' }
+      { day: 1,  label: 'DAY 1',  color: 'wood', isoDate: '2027-02-10', date: '2/10 (三)', city: '台中 → 名古屋', theme: '大年初五直飛名古屋・名鐵進市區重口味宵夜' },
+      { day: 2,  label: 'DAY 2',  color: 'mist', isoDate: '2027-02-11', date: '2/11 (四)', city: '名古屋 → 妙高赤倉', theme: '補護臀雪具＋寄大行李・經長野進妙高赤倉溫泉' },
+      { day: 3,  label: 'DAY 3',  color: 'mist', isoDate: '2027-02-12', date: '2/12 (五)', city: '妙高赤倉（滑雪 Day 1）', theme: '平日單板開滑！Myoko Snowsports 英文小班團課' },
+      { day: 4,  label: 'DAY 4',  color: 'mist', isoDate: '2027-02-13', date: '2/13 (六)', city: '妙高赤倉（滑雪 Day 2）', theme: '全天單板練功・赤倉天然溫泉＋食道園燒肉拉麵' },
+      { day: 5,  label: 'DAY 5',  color: 'mist', isoDate: '2027-02-14', date: '2/14 (日)', city: '妙高赤倉（滑雪 Day 3）', theme: '完整第 3 天粉雪收尾・溫泉街悠閒泡湯' },
+      { day: 6,  label: 'DAY 6',  color: 'plum', isoDate: '2027-02-15', date: '2/15 (一)', city: '妙高 → 金澤', theme: '北陸新幹線直達金澤・鼓門夜景＋黑百合關東煮' },
+      { day: 7,  label: 'DAY 7',  color: 'plum', isoDate: '2027-02-16', date: '2/16 (二)', city: '金澤（平日）', theme: '近江町海鮮丼・兼六園雪吊・21世紀美術館・鈴木大拙館' },
+      { day: 8,  label: 'DAY 8',  color: 'plum', isoDate: '2027-02-17', date: '2/17 (三)', city: '金澤（平日）', theme: '東茶屋街・卯辰山展望台・尾山神社・壽喜燒/爐端燒' },
+      { day: 9,  label: 'DAY 9',  color: 'pine', isoDate: '2027-02-18', date: '2/18 (四)', city: '金澤 → 合掌村 → 高山', theme: '平日避開人潮！白川鄉合掌村踩雪・傍晚進高山吃飛驒牛' },
+      { day: 10, label: 'DAY 10', color: 'pine', isoDate: '2027-02-19', date: '2/19 (五)', city: '高山市（平日）', theme: '宮川朝市・三町古街・東山遊步道・夜間飛驒之里點燈' },
+      { day: 11, label: 'DAY 11', color: 'pine', isoDate: '2027-02-20', date: '2/20 (六)', city: '高山 ↔ 新穗高＋平湯', theme: '新穗高雙層纜車賞北阿爾卑斯・平湯之森雪見泡湯' },
+      { day: 12, label: 'DAY 12', color: 'wood', isoDate: '2027-02-21', date: '2/21 (日)', city: '高山 → 名古屋', theme: '高速巴士回名古屋領大行李・傍晚名花之里冬季點燈' },
+      { day: 13, label: 'DAY 13', color: 'rose', isoDate: '2027-02-22', date: '2/22 (一)', city: '名古屋 ↔ 京都宇治', theme: '平日抹茶控朝聖！宇治平等院・中村藤吉・Hoho焙茶蜜' },
+      { day: 14, label: 'DAY 14', color: 'wood', isoDate: '2027-02-23', date: '2/23 (二)', city: '名古屋', theme: '熱田神宮・大須榮商圈血拚・HARBS闆娘甜點＋鰻魚飯三吃' },
+      { day: 15, label: 'DAY 15', color: 'wood', isoDate: '2027-02-24', date: '2/24 (三)', city: '名古屋 → 台中', theme: '中部國際機場蝦餅免稅採買・虎航直飛回台中！' }
     ];
 
     function formatShortCalDate(isoStr) {
@@ -1336,94 +1475,171 @@
     function getDefaultData() {
       return {
         settings: {
-          tripStartDate: '2027-01-11',
-          tripEndDate: '2027-01-25',
-          tripDateRange: '2027/01/11 (一) – 01/25 (一)',
-          tripTitle: '日本中部・北陸 15 天冬日獨旅手帳',
-          tripSubtitle: '名古屋大本營 × 金澤 × 白川鄉合掌村 × 高山雪見溫泉 × 明寶三天滑雪',
+          tripStartDate: '2027-02-10',
+          tripEndDate: '2027-02-24',
+          tripDateRange: '2027/02/10 (三) – 02/24 (三)',
+          tripTitle: '日本中部・北陸・妙高 15 天冬日獨旅手帳',
+          tripSubtitle: '台中直飛名古屋 × 妙高赤倉單板粉雪 3 天 × 金澤兼六園 × 平日合掌村 × 高山新穗高 × 京都宇治抹茶',
           exchangeRate: 0.215,
-          budgetLimit: 80000
+          budgetLimit: 80000,
+          itineraryTitle: '📅 15 天順時針大圓環行程總表（2/10–2/24）',
+          itineraryDesc: '體力滿格先滑 3 整天妙高粉雪 → 平日逛金澤＆合掌村 → 高山泡湯舒緩 → 最後回名古屋＆宇治吃抹茶！',
+          reminderTitle: '⏰ 2027/01 月關鍵搶票日期提醒',
+          hotelTitle: '🏨 14 晚住宿與行李策略整理',
+          hotelDesc: '名古屋前 1 晚＋後 3 晚訂同一間站前商旅！2/11–2/21 上山期間（共 10 晚）寄放大行李，只背輕裝過夜包最省力。'
         },
         daysMeta: DEFAULT_DAYS_META.map(d => ({ ...d })),
-        expandedDays: [2, 4, 8],
+        expandedDays: [2, 3, 9, 13],
         itinerary: [
-          { id: 'i1', day: 1, timeSlot: '早上', title: '✈️ 台北 → 名古屋中部國際機場', category: '交通', status: '尚未預約', location: '中部國際機場 (NGO)', notes: '填寫班機編號與起降時間' },
-          { id: 'i2', day: 1, timeSlot: '下午', title: '名鐵特急 μ-SKY 進市區', category: '交通', status: '不需預約', location: '中部國際機場 → 名古屋站', notes: '約 35 分鐘直達，可刷交通卡' },
-          { id: 'i3', day: 1, timeSlot: '晚上', title: '矢場味噌豬排 / 世界的小山將炸雞翅', category: '餐廳', status: '必去', location: '名古屋車站 / 榮商圈', notes: '離職度假第一餐！重口味超滿足' },
+          // DAY 1
+          { id: 'i1', day: 1, linkedTransportId: 't1', timeSlot: '下午', title: '✈️ 台中清泉崗 (RMQ) → 名古屋中部 (NGO)（虎航 IT778）', category: '交通', status: '尚未預約', location: '中部國際機場 (NGO)', notes: '16:45 台中起飛 → 20:25 抵達名古屋！確認回程含 20kg 託運行李' },
+          { id: 'i2', day: 1, linkedTransportId: 't2', timeSlot: '晚上', title: '名鐵特急進名古屋市區（21:05 左右發 → 21:40 抵）', category: '交通', status: '不需預約', location: '中部國際機場 → 名鐵名古屋站', notes: '約 35 分鐘直達，可刷 Suica/ICOCA（普通特急 ¥980 / μ-SKY ¥1,960）' },
+          { id: 'i3', day: 1, timeSlot: '晚上', title: '名古屋車站宵夜（世界的小山將炸雞翅 / 矢場味噌豬排）', category: '餐廳', status: '必去', location: '名古屋車站周邊', notes: '抵達日本第一餐！吃飽早點睡明天進雪山' },
 
-          { id: 'i4', day: 2, timeSlot: '早上', title: '名古屋喫茶店早餐（厚片吐司＋紅豆泥）', category: '咖啡廳', status: '必去', location: '名古屋車站周邊', notes: '退房並將大行李寄放飯店（提前確認寄放 8 天），只帶輕裝過夜包' },
-          { id: 'i5', day: 2, timeSlot: '下午', title: '補齊滑雪小裝備（厚長襪、防水手套、暖暖包）', category: '購物', status: '必去', location: '名古屋車站 / 榮商圈', notes: '在市區逛完吃個早晚餐，傍晚悠閒出發' },
-          { id: 'i6', day: 2, timeSlot: '傍晚', title: '名古屋 → 金澤移動（JR 特急轉北陸新幹線）', category: '交通', status: '尚未預約', location: '名古屋站 → 金澤站', notes: '約 2.5 小時抵達，晚上直接進金澤飯店洗熱水澡睡飽！' },
-          { id: 'i7', day: 2, timeSlot: '晚上', title: '金澤車站鼓門夜景＋金澤黑輪消夜', category: '餐廳', status: '必去', location: '金澤車站周邊', notes: '冬天晚上吃熱呼呼關東煮超療癒' },
+          // DAY 2
+          { id: 'i4', day: 2, timeSlot: '早上', title: '名古屋喫茶店早餐＋寄放大行李＋補單板護臀防摔褲/雪襪', category: '購物', status: '必去', location: '名古屋車站（Mont-bell / Sports Depo）', notes: '退房寄放大行李箱（2/11–2/21 共 10 晚），單板新手強烈建議買護臀防摔褲＋防水手套！' },
+          { id: 'i5', day: 2, linkedTransportId: 't3', timeSlot: '下午', title: '名古屋 → 長野（中央道高速巴士 12:30發→16:30抵 或 JR信濃號 3h）', category: '交通', status: '尚未預約', location: '名鐵巴士中心 → 長野站前', notes: '⚠️ 1/11 開放預約！高速巴士 ¥4,200–4,500 最省錢；想快 1 小時可搭 JR 特急信濃號 ¥6,930' },
+          { id: 'i6', day: 2, linkedTransportId: 't4', timeSlot: '傍晚', title: '長野站 → 妙高高原站（信濃鐵道 45分）→ 接駁/巴士進赤倉溫泉', category: '交通', status: '不需預約', location: '長野站 → 妙高高原站 → 赤倉溫泉', notes: '車資 ¥860，抵達妙高高原站後搭民宿免費接駁車或 10 分鐘路線巴士進赤倉溫泉街' },
+          { id: 'i7', day: 2, timeSlot: '晚上', title: '先租好單板雪具＋赤倉天然溫泉暖身＋溫泉街晚餐', category: '溫泉', status: '必去', location: '赤倉溫泉街', notes: '提前量好雪鞋板子，明早直接開滑不浪費時間！' },
 
-          { id: 'i9', day: 3, timeSlot: '早上', title: '近江町市場海鮮丼', category: '餐廳', status: '必去', location: '近江町市場', notes: '睡飽直接開玩金澤！冬季甜蝦、喉黑魚必吃' },
-          { id: 'i10', day: 3, timeSlot: '下午', title: '兼六園雪吊景觀散步', category: '景點', status: '必去', location: '兼六園', notes: '冬天限定雪吊超美' },
-          { id: 'i11', day: 3, timeSlot: '下午', title: '金澤 21 世紀美術館（泳池地下部）', category: '景點', status: '尚未預約', location: '金澤 21 世紀美術館', notes: '⚠️ 1/13 為週三有開館！泳池地下部需提前 1 週線上預約' },
-          { id: 'i12', day: 3, timeSlot: '傍晚', title: '東茶屋街散步＋金箔冰淇淋', category: '咖啡廳', status: '想去', location: '東茶屋街', notes: '木造老街拍照很有氛圍，晚上吃迴轉壽司' },
+          // DAY 3
+          { id: 'i8', day: 3, timeSlot: '早上', title: '妙高赤倉溫泉滑雪場・單板 Day 1 暖身（平日！）', category: '滑雪', status: '必去', location: '赤倉溫泉滑雪場 (Akakura Onsen Ski Area)', notes: '平日人少超好練！先在平緩初學區熟悉穿脫單板與滑行平衡' },
+          { id: 'i9', day: 3, timeSlot: '下午', title: '⛷️ Myoko Snowsports 成人單板英文小班團課（13:30–16:00）', category: '滑雪', status: '尚未預約', location: 'https://www.myokosnowsports.com/', notes: '⚠️ 2026/12–2027/03 營運中！Super 4/6 小班制（最多 4–6 人），1 人直接官網可訂！' },
+          { id: 'i10', day: 3, timeSlot: '晚上', title: '赤倉溫泉泡湯＋食道園燒肉與收尾拉麵', category: '餐廳', status: '必去', location: '赤倉温泉 食道園', notes: '滑雪完大口吃燒肉配拉麵超爽！座位不多建議早點去' },
 
-          { id: 'i13', day: 4, timeSlot: '早上', title: '金澤 → 白川鄉合掌村預約巴士', category: '交通', status: '尚未預約', location: '金澤站前巴士站', notes: '⚠️ 12/14 台灣時間 08:00 準時搶票！車程 1 小時 15 分' },
-          { id: 'i14', day: 4, timeSlot: '早上', title: '白川鄉合掌村踩雪＋城山展望台', category: '景點', status: '必去', location: '白川鄉合掌村', notes: '下車先把過夜包寄放巴士站，吃飛驒牛可樂餅與布丁' },
-          { id: 'i15', day: 4, timeSlot: '下午', title: '白川鄉 → 高山預約巴士', category: '交通', status: '尚未預約', location: '白川鄉巴士總站', notes: '⚠️ 與前段一起於 12/14 搶票，車程 50 分鐘' },
-          { id: 'i16', day: 4, timeSlot: '晚上', title: '飛驒牛燒肉 / 朴葉味噌燒', category: '餐廳', status: '必去', location: '高山市區', notes: '冷冷的天大口吃飛驒牛超幸福' },
+          // DAY 4
+          { id: 'i11', day: 4, timeSlot: '早上', title: '妙高赤倉・單板滑雪 Day 2（全天完整練功！）', category: '滑雪', status: '必去', location: '赤倉溫泉滑雪場 / 赤倉觀光度假村', notes: '練習落葉飄、後刃煞車與換刃，午餐可滑進「赤倉觀光飯店咖啡露臺」看絕景吃牛肉三明治！' },
+          { id: 'i12', day: 4, timeSlot: '晚上', title: '赤倉溫泉泡湯舒緩痠痛＋みよしや濃厚味噌拉麵 / 提灯座', category: '溫泉', status: '必去', location: '赤倉溫泉街', notes: '連續兩天單板記得多泡溫泉拉筋！' },
 
-          { id: 'i17', day: 5, timeSlot: '早上', title: '宮川朝市散步吃熱牛奶與小吃', category: '景點', status: '必去', location: '高山宮川朝市', notes: '早上邊走邊吃很舒服' },
-          { id: 'i18', day: 5, timeSlot: '下午', title: '高山三町古街＋飛驒牛握壽司', category: '景點', status: '必去', location: '高山老街', notes: '逛木造老街與特色小店' },
-          { id: 'i19', day: 5, timeSlot: '下午', title: '雪景咖啡廳放空寫日記', category: '咖啡廳', status: '想去', location: '高山市區', notes: '享受獨旅慢活步調，晚上回飯店泡天然溫泉' },
+          // DAY 5
+          { id: 'i13', day: 5, timeSlot: '早上', title: '妙高赤倉・單板滑雪 Day 3（完整粉雪收尾日！）', category: '滑雪', status: '必去', location: '赤倉溫泉滑雪場', notes: '不壓縮滑雪時間！享受完整第 3 天順滑成就感，傍晚還雪具' },
+          { id: 'i14', day: 5, timeSlot: '晚上', title: '溫泉街悠閒晚餐（うどんの歩起司烏龍 / 真奈里印度咖哩）', category: '餐廳', status: '想去', location: '赤倉溫泉街', notes: '早點整理過夜包，明早退房搭北陸新幹線進金澤！' },
 
-          { id: 'i20', day: 6, timeSlot: '早上', title: '溫泉 平湯之森（雪見露天日歸溫泉）', category: '溫泉', status: '必去', location: '平湯溫泉', notes: '從高山搭濃飛巴士約 1 小時，頭頂飄雪泡熱湯無敵療癒' },
-          { id: 'i21', day: 6, timeSlot: '晚上', title: '高山拉麵暖胃晚餐', category: '餐廳', status: '想去', location: '高山市區', notes: '醬油細捲麵' },
+          // DAY 6
+          { id: 'i15', day: 6, linkedTransportId: 't5', timeSlot: '早上', title: '妙高高原 → 上越妙高（越後心動鐵道 50分）→ 北陸新幹線直達金澤（1h05m）', category: '交通', status: '不需預約', location: '妙高高原站 → 上越妙高站 → 金澤站', notes: '建議搭 09:00 左右班次，約 11:30 抵金澤！鐵道 ¥790＋北陸新幹線 Hakutaka 自由席 ¥7,420' },
+          { id: 'i16', day: 6, timeSlot: '下午', title: '金澤車站周邊漫步＋滿天の湯（超級公共澡堂放鬆）', category: '溫泉', status: '想去', location: '滿天の湯 金澤店', notes: '你的 Google Maps 清單！滑完三天雪來泡大澡堂徹底回血' },
+          { id: 'i17', day: 6, timeSlot: '晚上', title: '金澤鼓門夜景＋關東煮 黑百合（金澤百番街）', category: '餐廳', status: '必去', location: '關東煮 黑百合（金澤百番街 Anto）', notes: '你的 Google Maps 清單！必點車麩、赤卷、冬季限定香箱蟹關東煮' },
 
-          { id: 'i22', day: 7, timeSlot: '早上', title: '高山 → 郡上八幡高速巴士', category: '交通', status: '尚未預約', location: '高山濃飛巴士中心', notes: '⚠️ 提前 1 個月（12/17）預約座位，車程約 1.5 小時' },
-          { id: 'i23', day: 7, timeSlot: '下午', title: '郡上八幡水鄉小鎮散步', category: '景點', status: '想去', location: '郡上八幡', notes: '看宗祇水與食品模型小店，早點休息備戰明早滑雪' },
+          // DAY 7
+          { id: 'i18', day: 7, timeSlot: '早上', title: '近江町市場海鮮丼（Kaisendon Yutaka Suisan / Yamasan Sushi）', category: '餐廳', status: '必去', location: '近江町市場', notes: '你的 Google Maps 清單！平日早上免大排長龍，必吃冬季甜蝦、喉黑魚' },
+          { id: 'i19', day: 7, timeSlot: '下午', title: '兼六園雪吊景觀散步（平日！）', category: '景點', status: '必去', location: '兼六園', notes: '此行最期待的冬日限定雪吊美景！慢慢走慢慢拍' },
+          { id: 'i20', day: 7, timeSlot: '下午', title: '金澤 21 世紀美術館（泳池地下部）＋ 鈴木大拙館', category: '景點', status: '尚未預約', location: '金澤 21 世紀美術館 / 鈴木大拙館', notes: '⚠️ 2/16 週二有開館！泳池地下部需提前 1 週（2/9）線上預約；順遊清單上的鈴木大拙館超靜謐' },
+          { id: 'i21', day: 7, timeSlot: '晚上', title: '金澤美食晚餐（すき焼きこづち壽喜燒 / 金沢炉端蔵 璃然）', category: '餐廳', status: '必去', location: '金澤市區', notes: '你的 Google Maps 4.7–4.9 高分清單！建議提前預約' },
 
-          { id: 'i24', day: 8, timeSlot: '早上', title: '明寶滑雪場 Day 1（平日・新手教練課）', category: '滑雪', status: '尚未預約', location: '明寶滑雪場 (Meiho)', notes: '⚠️ 12 月初預約免費接駁車；社團徵中文拼團教練，平日人少超好練！' },
-          { id: 'i25', day: 9, timeSlot: '早上', title: '明寶滑雪場 Day 2（平日・練習轉彎手感）', category: '滑雪', status: '必去', location: '明寶滑雪場 (Meiho)', notes: '搭免費接駁車上山，挑戰超平緩 5 公里長雪道' },
-          { id: 'i26', day: 9, timeSlot: '下午', title: '明寶溫泉 湯星館（滑雪後泡湯）', category: '溫泉', status: '必去', location: '明寶滑雪場旁', notes: '滑完雪直接泡露天溫泉舒緩肌肉！' },
+          // DAY 8
+          { id: 'i22', day: 8, timeSlot: '早上', title: '東茶屋街漫步＋卯辰山公園展望台（Miharashi-dai）', category: '景點', status: '必去', location: '東茶屋街 / Utatsuyama Park Observation Deck', notes: '你的 Google Maps 清單！早上先拍人少的東茶屋街，再散步上卯辰山眺望金澤雪景' },
+          { id: 'i23', day: 8, timeSlot: '下午', title: '尾山神社＋主計町茶屋街＋質感町屋咖啡廳', category: '景點', status: '必去', location: '尾山神社', notes: '你的 Google Maps 清單！享受金澤平日悠閒慢活節奏' },
+          { id: 'i24', day: 8, timeSlot: '晚上', title: '能登牛燒肉（肉complete）或 もりもり迴轉壽司', category: '餐廳', status: '想去', location: '金澤市區 / 金澤車站 FORUS', notes: '大啖北陸海陸美味，明早出發去白川鄉合掌村！' },
 
-          { id: 'i27', day: 10, timeSlot: '早上', title: '明寶滑雪場 Day 3（平日・享受順滑成就感）', category: '滑雪', status: '必去', location: '明寶滑雪場 (Meiho)', notes: '腿痠的話可滑半天，在雪場餐廳喝熱可可看雪景' },
-          { id: 'i28', day: 10, timeSlot: '傍晚', title: '郡上八幡 → 名古屋高速巴士', category: '交通', status: '尚未預約', location: '郡上八幡交流道 / 城下町廣場', notes: '⚠️ 提前 1 個月（12/20）預約回程，回飯店領回大行李箱，開啟連住 5 晚模式！' },
+          // DAY 9
+          { id: 'i25', day: 9, linkedTransportId: 't6', timeSlot: '早上', title: '金澤 → 白川鄉合掌村預約巴士（08:40發 → 09:55抵）', category: '交通', status: '尚未預約', location: 'https://japanbusonline.com/', notes: '⚠️ 1/18 台灣時間 08:00 準時搶票！2/18 週四平日人較少，車程 1h15m，¥2,800' },
+          { id: 'i26', day: 9, timeSlot: '早上', title: '白川鄉合掌村踩雪＋城山展望台＋落人紅豆湯/水布丁', category: '景點', status: '必去', location: '白川鄉合掌村', notes: '下車先把過夜包寄放濃飛巴士站！留 4 小時悠閒逛合掌村、吃 OKESA 飛驒牛壽司' },
+          { id: 'i27', day: 9, linkedTransportId: 't7', timeSlot: '下午', title: '白川鄉 → 高山預約巴士（14:00發 → 14:50抵）', category: '交通', status: '尚未預約', location: 'https://japanbusonline.com/', notes: '⚠️ 1/18 08:00 與前段一起搶票！車程 50 分，¥2,800，開啟高山連住 3 晚' },
+          { id: 'i28', day: 9, timeSlot: '晚上', title: '飛驒牛燒肉 味藏天國 或 飛驒牛鄉土料理 柊＋飯店泡天然溫泉', category: '餐廳', status: '必去', location: '味藏天國 / 飛驒牛鄉土料理 柊', notes: '你的 Google Maps 清單！味藏天國建議 16:30 前去抽號碼牌' },
 
-          { id: 'i29', day: 11, timeSlot: '早上', title: '睡到自然醒舒緩鐵腿・飯店周邊早午餐', category: '咖啡廳', status: '彈性', location: '名古屋車站周邊', notes: '滑雪後徹底放空充電' },
-          { id: 'i30', day: 11, timeSlot: '傍晚', title: '名花之里冬季點燈花海', category: '景點', status: '必去', location: '名花之里', notes: '從名鐵巴士中心搭直達車約 35 分鐘，現場購票即可' },
+          // DAY 10
+          { id: 'i29', day: 10, timeSlot: '早上', title: '宮川朝市＋高山三町古街（飛驒特牛、Center4 飛驒牛漢堡）', category: '景點', status: '必去', location: '飛驒牛漢堡 Center4 / 高山老街', notes: '你的 Google Maps 4.7 高分漢堡！沿途吃飛驒牛握壽司、六拾番和牛串' },
+          { id: 'i30', day: 10, timeSlot: '下午', title: '東山寺町・東山遊步道（Higashiyama Promenade）散步', category: '景點', status: '必去', location: 'Higashiyama Teramachi', notes: '你的 Google Maps 清單！安靜悠閒的森林寺院步道，超適合喜歡走走看美景的你' },
+          { id: 'i31', day: 10, timeSlot: '晚上', title: '✨ 飛驒之里冬季夜間點燈（2 月每天都有點燈！）', category: '景點', status: '必去', location: '飛驒之里', notes: '你的 Google Maps 筆記：「直接買套票，二月每天都有點燈」！從高山站搭巴士只要 10 分鐘' },
 
-          { id: 'i31', day: 12, timeSlot: '早上', title: '彈性日：犬山城老街 / 熱田神宮 / 吉卜力公園', category: '景點', status: '彈性', location: '名古屋近郊', notes: '依當天體力決定！若想去吉卜力需提前查詢剩餘票券' },
-          { id: 'i32', day: 13, timeSlot: '早上', title: '大須商店街漫步＋名古屋特色咖啡廳', category: '購物', status: '想去', location: '大須商店街 / 榮商圈', notes: '古著、雜貨小物與在地小吃，不趕時間慢慢逛' },
-          { id: 'i33', day: 14, timeSlot: '早上', title: '名古屋車站百貨＋榮商圈瘋狂購物', category: '購物', status: '必去', location: '名古屋車站 / 榮商圈', notes: '高島屋、藥妝、服飾一次補齊' },
-          { id: 'i34', day: 14, timeSlot: '晚上', title: '蓬萊軒 鰻魚飯三吃（收尾大餐）', category: '餐廳', status: '必去', location: '松坂屋榮店', notes: '建議避開尖峰時段提早抽號碼牌' },
+          // DAY 11
+          { id: 'i32', day: 11, linkedTransportId: 't8', timeSlot: '早上', title: '新穗高高空雙層纜車（濃飛巴士 07:40/08:40 發，約 1h40m）', category: '景點', status: '必去', location: '新穗高索道', notes: '💡 買「奧飛驒全包 2 日套票 ¥7,700」（含高山↔新穗高巴士＋纜車來回＋平湯之森折價），早上能見度最美！' },
+          { id: 'i33', day: 11, timeSlot: '下午', title: '平湯之森雪見露天泡湯（可順逛平湯大滝雪景）', category: '溫泉', status: '必去', location: '平湯溫泉 / 平湯瀑布', notes: '回程在中間站「平湯溫泉」下車泡露天雪見湯，注意末班回高山巴士約 17:30–17:55！' },
+          { id: 'i34', day: 11, timeSlot: '晚上', title: 'Hida Takayama Kyo Ya（京屋朴葉味噌）或 麵屋白川高山拉麵', category: '餐廳', status: '必去', location: 'Hida Takayama Kyo Ya', notes: '你的 Google Maps 清單！古民家圍爐裏氛圍超棒' },
 
-          { id: 'i35', day: 15, timeSlot: '早上', title: '名古屋 → 中部國際機場（名鐵特急）', category: '交通', status: '不需預約', location: '名古屋站 → 中部國際機場', notes: '機場很好逛，可預留時間買蝦餅伴手禮' },
-          { id: 'i36', day: 15, timeSlot: '下午', title: '✈️ 名古屋 → 台北 平安回家', category: '交通', status: '尚未預約', location: '中部國際機場 (NGO)', notes: '充飽電迎接新階段！' }
+          // DAY 12
+          { id: 'i35', day: 12, timeSlot: '早上', title: '高山最後採買伴手禮（飛驒寶寶、朴葉味噌、清酒）', category: '購物', status: '想去', location: '高山市區', notes: '退房寄放過夜包，悠閒喝杯咖啡' },
+          { id: 'i36', day: 12, linkedTransportId: 't9', timeSlot: '下午', title: '高山 → 名古屋高速巴士（13:00發 → 15:45抵）', category: '交通', status: '尚未預約', location: 'https://www.highwaybus.com/', notes: '⚠️ 1/21 提前 1 個月預約！高山濃飛巴士中心 → 名鐵巴士中心，¥3,600，回名古屋領大行李連住 3 晚' },
+          { id: 'i37', day: 12, timeSlot: '傍晚', title: '✨ 名花之里冬季點燈花海（名鐵巴士中心直達 35 分）', category: '景點', status: '必去', location: '名花之里', notes: '你的 Google Maps 清單！現場購票即可，光之隧道與水上燈海超震撼' },
+
+          // DAY 13
+          { id: 'i38', day: 13, linkedTransportId: 't10', timeSlot: '早上', title: '名古屋 → 京都 → 宇治（JR 新幹線 35分 ＋ 奈良線 17分）', category: '交通', status: '不需預約', location: '名古屋站 → 京都站 → JR宇治站', notes: '平日人少！新幹線自由席 ¥5,170＋奈良線 ¥240（想省錢可改搭 JR 在來線經米原 ¥2,640，約 2h20m）' },
+          { id: 'i39', day: 13, timeSlot: '早上', title: '🍵 宇治抹茶巡禮：先抽中村藤吉號碼牌 → 平等院 → Hoho Hojicha 焙茶蜜', category: '咖啡廳', status: '必去', location: 'Hoho Hojicha Uji Main Store', notes: '你的 Google Maps 筆記：「Hoho Hojicha 焙茶蜜！」＋中村藤吉生茶果凍＆伊藤久右衛門伴手禮' },
+          { id: 'i40', day: 13, timeSlot: '傍晚', title: '宇治 → 京都站 → 搭 JR 新幹線回名古屋', category: '交通', status: '不需預約', location: 'JR宇治站 → 京都站 → 名古屋站', notes: '傍晚回名古屋站吃晚餐休息' },
+
+          // DAY 14
+          { id: 'i41', day: 14, timeSlot: '早上', title: '熱田神宮參拜散步', category: '景點', status: '必去', location: '熱田神宮', notes: '你的 Google Maps 清單！森林系古木參道超舒服' },
+          { id: 'i42', day: 14, timeSlot: '下午', title: '大須商店街＋榮商圈採買＋HARBS 闆娘愛店巡禮（Lyon / Fika / biquette）', category: '購物', status: '必去', location: '名古屋榮商圈 / 大須', notes: '你的 Google Maps 清單！挑 1–2 間 HARBS 闆娘推薦的塔/西點配咖啡，順便買齊藥妝伴手禮' },
+          { id: 'i43', day: 14, timeSlot: '晚上', title: '蓬萊軒 鰻魚飯三吃（最終收尾大餐！）', category: '餐廳', status: '必去', location: 'あつた蓬莱軒 松坂屋店', notes: '建議提早抽號碼牌，用名古屋最經典美味收尾' },
+
+          // DAY 15
+          { id: 'i44', day: 15, timeSlot: '早上', title: '名古屋 → 中部國際機場（名鐵特急約 35 分）', category: '交通', status: '不需預約', location: '名鐵名古屋站 → 中部國際機場', notes: '10:00 前抵達機場逛免稅店、買坂角總本舖蝦餅' },
+          { id: 'i45', day: 15, linkedTransportId: 't11', timeSlot: '下午', title: '✈️ 名古屋中部 (NGO) → 台中清泉崗 (RMQ)（虎航 IT779）', category: '交通', status: '尚未預約', location: '中部國際機場 (NGO)', notes: '13:15 起飛 → 15:25 平安抵達台中！' }
         ],
         transports: [
-          { id: 't1', type: '航班', isoDate: '2027-01-11', date: '1/11 (一)', route: '台北桃園 (TPE) → 名古屋中部 (NGO)', time: '待填入航班時間', status: '尚未預約', notes: '確認含託運行李重量（回程血拚建議 20kg 以上）' },
-          { id: 't2', type: 'JR/新幹線', isoDate: '2027-01-12', date: '1/12 (二) 傍晚', route: '名古屋站 → 敦賀 → 金澤站', time: '約 2.5 小時', status: '尚未預約', notes: '傍晚搭 JR 特急白鷺號轉北陸新幹線，晚上直接進金澤飯店睡飽' },
-          { id: 't3', type: '預約巴士', isoDate: '2027-01-14', date: '1/14 (四)', route: '金澤站 → 白川鄉合掌村', time: '約 1 小時 15 分', status: '尚未預約', notes: '⚠️ 12/14 台灣時間 08:00 上 Japan Bus Online / 濃飛官網搶票' },
-          { id: 't4', type: '預約巴士', isoDate: '2027-01-14', date: '1/14 (四)', route: '白川鄉合掌村 → 高山濃飛巴士中心', time: '約 50 分鐘', status: '尚未預約', notes: '⚠️ 與金澤→白川鄉同時間搶票，預留 3.5~4 小時逛合掌村' },
-          { id: 't5', type: '預約巴士', isoDate: '2027-01-17', date: '1/17 (日)', route: '高山 → 郡上八幡', time: '約 1.5 小時', status: '尚未預約', notes: '提前 1 個月（12/17）上 Highwaybus.com 訂位' },
-          { id: 't6', type: '接駁車', isoDate: '2027-01-18', date: '1/18–1/20', route: '郡上八幡 ↔ 明寶滑雪場（免費接駁）', time: '單程約 45 分鐘', status: '尚未預約', notes: '⚠️ 12 月初上明寶雪場官網預約三天平日來回班次' },
-          { id: 't7', type: '預約巴士', isoDate: '2027-01-20', date: '1/20 (三)', route: '郡上八幡 → 名古屋名鐵巴士中心', time: '約 1.5 小時', status: '尚未預約', notes: '提前 1 個月（12/20）預約回程座位' },
-          { id: 't8', type: '航班', isoDate: '2027-01-25', date: '1/25 (一)', route: '名古屋中部 (NGO) → 台北桃園 (TPE)', time: '待填入航班時間', status: '尚未預約', notes: '提早 2.5 小時到機場逛免稅店' }
+          { id: 't1', type: '航班', isoDate: '2027-02-10', date: '2/10 (三)', route: '台中清泉崗 (RMQ) → 名古屋中部 (NGO)（虎航 IT778）', time: '16:45 發 → 20:25 抵', status: '尚未預約', notes: '確認含託運行李 20kg 以上；台中出發省高鐵費！ https://www.tigerairtw.com/' },
+          { id: 't2', type: '私鐵/地鐵', isoDate: '2027-02-10', date: '2/10 (三)', route: '中部國際機場 → 名鐵名古屋站（名鐵特急）', time: '約 35 分鐘', status: '現場購票', notes: '普通特急 ¥980 / μ-SKY 全車特別車 ¥1,960，直接刷 Suica/ICOCA 進站' },
+          { id: 't3', type: '預約巴士', isoDate: '2027-02-11', date: '2/11 (四)', route: '名鐵巴士中心 → 長野站前（中央道高速巴士）', time: '12:30 發 → 16:30 抵（約 4h）', status: '尚未預約', notes: '⚠️ 1/11 開放預約！約 ¥4,200–4,500（備案：JR 特急信濃號 3h ¥6,930） https://www.highwaybus.com/' },
+          { id: 't4', type: '私鐵/地鐵', isoDate: '2027-02-11', date: '2/11 (四)', route: '長野站 → 妙高高原站（信濃鐵道）→ 赤倉溫泉', time: '鐵道 45 分＋巴士 10 分', status: '現場購票', notes: '鐵道 ¥860；提前聯絡赤倉民宿預約妙高高原站免費接駁車！' },
+          { id: 't5', type: 'JR/新幹線', isoDate: '2027-02-15', date: '2/15 (一)', route: '妙高高原 → 上越妙高 → 金澤站（北陸新幹線 Hakutaka）', time: '約 2 小時（鐵道 50m＋新幹線 1h05m）', status: '現場購票', notes: '越後心動鐵道 ¥790 ＋ 北陸新幹線自由席 ¥7,420，班次多現場買即可' },
+          { id: 't6', type: '預約巴士', isoDate: '2027-02-18', date: '2/18 (四)', route: '金澤站兼六園口 → 白川鄉合掌村（濃飛/北鐵巴士）', time: '08:40 發 → 09:55 抵（1h15m）', status: '尚未預約', notes: '⚠️ 1/18 台灣時間 08:00 準時搶票！單程 ¥2,800 https://japanbusonline.com/' },
+          { id: 't7', type: '預約巴士', isoDate: '2027-02-18', date: '2/18 (四)', route: '白川鄉合掌村 → 高山濃飛巴士中心（濃飛巴士）', time: '14:00 發 → 14:50 抵（50m）', status: '尚未預約', notes: '⚠️ 1/18 08:00 與前段一起搶票！單程 ¥2,800 https://japanbusonline.com/' },
+          { id: 't8', type: '預約巴士', isoDate: '2027-02-20', date: '2/20 (六)', route: '高山 ↔ 新穗高纜車 ↔ 平湯溫泉（奧飛驒全包 2 日套票）', time: '單程約 1h40m（5 號月台）', status: '尚未預約', notes: '💡 必買奧飛驒全包套票 ¥7,700（含巴士＋雙層纜車來回＋泡湯折價） https://www.mwt.co.jp/web-inbound/value_okuhida/' },
+          { id: 't9', type: '預約巴士', isoDate: '2027-02-21', date: '2/21 (日)', route: '高山濃飛巴士中心 → 名鐵巴士中心（高速巴士）', time: '13:00 發 → 15:45 抵（2h45m）', status: '尚未預約', notes: '⚠️ 1/21 提前 1 個月預約！單程 ¥3,600 https://www.highwaybus.com/' },
+          { id: 't10', type: 'JR/新幹線', isoDate: '2027-02-22', date: '2/22 (一)', route: '名古屋 ↔ 京都 ↔ JR 宇治（東海道新幹線＋奈良線）', time: '去回各約 1h10m', status: '現場購票', notes: '新幹線自由席 ¥5,170＋奈良線 ¥240（省錢備案：JR 在來線經米原單程 ¥2,640，約 2h20m）' },
+          { id: 't11', type: '航班', isoDate: '2027-02-24', date: '2/24 (三)', route: '名古屋中部 (NGO) → 台中清泉崗 (RMQ)（虎航 IT779）', time: '13:15 發 → 15:25 抵', status: '尚未預約', notes: '提早 2.5 小時到機場免稅店買蝦餅' }
         ],
         reminders: [
-          { id: 'r1', date: '2026-12-01', time: '09:00', title: '明寶滑雪場免費接駁車開放預約', note: '官網預約 1/18–1/20 三天平日「郡上八幡 ↔ 雪場」來回班次', done: false },
-          { id: 'r2', date: '2026-12-14', time: '08:00', title: '1/14 金澤 → 白川鄉 → 高山 兩段預約巴士', note: '台灣時間 08:00（日本 09:00）準時搶票！', done: false },
-          { id: 'r3', date: '2026-12-17', time: '08:00', title: '1/17 高山 → 郡上八幡高速巴士', note: '提前一個月上 Highwaybus.com 預約指定席', done: false },
-          { id: 'r4', date: '2026-12-20', time: '08:00', title: '1/20 郡上八幡 → 名古屋高速巴士', note: '提前一個月預約回程座位', done: false }
+          { id: 'r1', date: '2026-12-15', time: '10:00', title: '預約 2/12 妙高 Myoko Snowsports 單板英文小班團課', note: '官網已開放 2026–2027 季預約！選下午場 Adult Snowboard Group (13:30–16:00) https://www.myokosnowsports.com/', done: false },
+          { id: 'r2', date: '2027-01-11', time: '08:00', title: '搶票：2/11 名古屋 → 長野 高速巴士指定席', note: '提前 1 個月上 https://www.highwaybus.com/ 預約 12:30 左右班次（¥4,200–4,500）', done: false },
+          { id: 'r3', date: '2027-01-18', time: '08:00', title: '🔥 搶票：2/18 金澤 → 白川鄉 → 高山 兩段預約巴士', note: '台灣時間 08:00（日本 09:00）準時上 https://japanbusonline.com/ 搶票！週四平日較好搶', done: false },
+          { id: 'r4', date: '2027-01-21', time: '08:00', title: '搶票：2/21 高山 → 名古屋 高速巴士指定席', note: '提前 1 個月上 https://www.highwaybus.com/ 預約下午回名古屋班次（¥3,600）', done: false },
+          { id: 'r5', date: '2027-02-09', time: '09:00', title: '預約：2/16 金澤 21 世紀美術館泳池地下部', note: '參觀日前 1 週開放線上預約入場時段', done: false }
         ],
         hotels: [
-          { id: 'h1', city: '名古屋（前段）', checkIn: '2027-01-11', checkOut: '2027-01-12', dates: '1/11 (一) - 1/12 (二)（1 晚）', name: '名古屋車站周邊商務旅館（待訂）', price: 2300, status: '尚未預約', address: '建議選名古屋站櫻通口或太閣通口大馬路旁', notes: '與後 5 晚訂同一間！訂房前先寫信確認 1/12–1/20 能否寄放大行李（共 8 晚）' },
-          { id: 'h2', city: '金澤市', checkIn: '2027-01-12', checkOut: '2027-01-14', dates: '1/12 (二) - 1/14 (四)（2 晚）', name: '金澤車站周邊飯店（待訂）', price: 4400, status: '尚未預約', address: '金澤站兼六園口步行 5 分鐘內', notes: '1/12 晚上入住、1/14 一早搭合掌村巴士超方便，建議選有投幣洗烘衣機' },
-          { id: 'h3', city: '高山市', checkIn: '2027-01-14', checkOut: '2027-01-17', dates: '1/14 (四) - 1/17 (日)（3 晚）', name: '高山車站附設天然溫泉飯店（待訂）', price: 8200, status: '尚未預約', address: 'JR 高山站步行 5 分鐘內', notes: '連住 3 晚不用收行李，每天晚上回飯店直接泡溫泉大浴場' },
-          { id: 'h4', city: '郡上八幡', checkIn: '2027-01-17', checkOut: '2027-01-20', dates: '1/17 (日) - 1/20 (三)（3 晚）', name: '郡上八幡在地旅館 / 民宿（待訂）', price: 6500, status: '尚未預約', address: '確認靠近明寶免費接駁車乘車點', notes: '連住 3 晚專心滑三天平日雪，確認附近晚餐選擇' },
-          { id: 'h5', city: '名古屋（後段）', checkIn: '2027-01-20', checkOut: '2027-01-25', dates: '1/20 (三) - 1/25 (一)（5 晚）', name: '名古屋車站周邊商務旅館（同前段）', price: 11500, status: '尚未預約', address: '名古屋車站周邊', notes: '連住 5 晚超爽不用再打包！領回大行李箱慢慢逛街血拚' }
+          { id: 'h1', city: '名古屋（前段）', checkIn: '2027-02-10', checkOut: '2027-02-11', dates: '2/10 (三) - 2/11 (四)（1 晚）', name: '名古屋車站周邊商務旅館（待訂）', price: 2300, status: '尚未預約', address: '名古屋站櫻通口或太閣通口步行 5 分內', notes: '與後 3 晚訂同一間！訂房前先寫信確認 2/11–2/21 能否寄放大行李（共 10 晚）' },
+          { id: 'h2', city: '妙高高原・赤倉溫泉', checkIn: '2027-02-11', checkOut: '2027-02-15', dates: '2/11 (四) - 2/15 (一)（4 晚）', name: '赤倉溫泉日式民宿 / Pension（待訂）', price: 11200, status: '尚未預約', address: '赤倉溫泉街（步行可達雪場纜車站）', notes: '連住 4 晚專心滑 3 整天單板！訂房時確認是否提供「妙高高原站免費接駁」與天然溫泉' },
+          { id: 'h3', city: '金澤市', checkIn: '2027-02-15', checkOut: '2027-02-18', dates: '2/15 (一) - 2/18 (四)（3 晚）', name: '金澤車站周邊飯店（待訂）', price: 6600, status: '尚未預約', address: '金澤站兼六園口步行 5 分鐘內（參考清單座標 36.571, 136.655）', notes: '連住 3 晚全部卡平日！2/18 一早搭合掌村巴士超方便' },
+          { id: 'h4', city: '高山市', checkIn: '2027-02-18', checkOut: '2027-02-21', dates: '2/18 (四) - 2/21 (日)（3 晚）', name: '高山車站附設天然溫泉飯店（待訂）', price: 8700, status: '尚未預約', address: 'JR 高山站 / 濃飛巴士中心步行 5 分鐘內', notes: '連住 3 晚不搬家！每天晚上泡天然溫泉大浴場，去新穗高、飛驒之里都超近' },
+          { id: 'h5', city: '名古屋（後段）', checkIn: '2027-02-21', checkOut: '2027-02-24', dates: '2/21 (日) - 2/24 (三)（3 晚）', name: '名古屋車站周邊商務旅館（同前段）', price: 6900, status: '尚未預約', address: '名古屋車站周邊', notes: '領回大行李箱連住 3 晚！去京都宇治、名花之里、榮商圈採買超順' }
         ],
         expenses: [
-          { id: 'e1', title: '台北 ↔ 名古屋來回機票（預估）', category: '機票', amount: 13500, currency: 'TWD', isoDate: '', date: '行前', isEstimate: true },
-          { id: 'e2', title: '14 晚住宿總計（預估）', category: '住宿', amount: 32900, currency: 'TWD', isoDate: '2027-01-11', date: '1/11 (一)', isEstimate: true },
-          { id: 'e3', title: '跨區 JR、新幹線、巴士與市區交通', category: '交通', amount: 39000, currency: 'JPY', isoDate: '2027-01-12', date: '1/12 (二)', isEstimate: true },
-          { id: 'e4', title: '15 天每日餐飲、飛驒牛、咖啡廳', category: '餐飲', amount: 55000, currency: 'JPY', isoDate: '2027-01-14', date: '1/14 (四)', isEstimate: true },
-          { id: 'e5', title: '溫泉泡湯、兼六園、名花之里門票', category: '門票與體驗', amount: 12000, currency: 'JPY', isoDate: '2027-01-16', date: '1/16 (六)', isEstimate: true },
-          { id: 'e6', title: '明寶滑雪 3 天（平日雪票＋租裝備＋拼團教練）', category: '滑雪', amount: 58000, currency: 'JPY', isoDate: '2027-01-18', date: '1/18 (一)', isEstimate: true }
+          { id: 'e1', title: '台中 ↔ 名古屋來回機票（虎航含 20kg 託運）', category: '機票', amount: 11000, currency: 'TWD', isoDate: '2027-02-10', endIsoDate: '', date: '2/10 (三)', isEstimate: true },
+          { id: 'e2', title: '14 晚住宿總計（名古屋4＋妙高4＋金澤3＋高山3）', category: '住宿', amount: 35700, currency: 'TWD', isoDate: '2027-02-10', endIsoDate: '2027-02-24', date: '2/10 (三) – 2/24 (三)', isEstimate: true },
+          { id: 'e3', title: '妙高單板滑雪 3 天（雪票＋全套租借＋Myoko英文團課）', category: '滑雪', amount: 52000, currency: 'JPY', isoDate: '2027-02-12', endIsoDate: '2027-02-14', date: '2/12 (五) – 2/14 (日)', isEstimate: true },
+          { id: 'e4', title: '全段跨區交通（高速巴士＋北陸新幹線＋奧飛驒套票＋宇治JR）', category: '交通', amount: 39500, currency: 'JPY', isoDate: '2027-02-11', endIsoDate: '2027-02-22', date: '2/11 (四) – 2/22 (一)', isEstimate: true },
+          { id: 'e5', title: '15 天每日餐飲、飛驒牛、金澤海鮮、宇治抹茶', category: '餐飲', amount: 15000, currency: 'TWD', isoDate: '2027-02-10', endIsoDate: '2027-02-24', date: '2/10 (三) – 2/24 (三)', isEstimate: true },
+          { id: 'e6', title: '門票與體驗（兼六園、美術館、飛驒之里點燈、名花之里、泡湯）', category: '門票與體驗', amount: 12000, currency: 'JPY', isoDate: '2027-02-16', endIsoDate: '2027-02-21', date: '2/16 (二) – 2/21 (日)', isEstimate: true }
+        ],
+        foods: [
+          // 1. 妙高赤倉
+          { id: 'f1', region: '妙高赤倉', name: '食道園（Shokudoen）', type: '燒肉 / 拉麵', price: '¥2,500–4,500', source: '精選推薦', feature: '赤倉溫泉街超人氣名店！滑雪完必吃牛五花＋牛橫膈膜燒肉，再點一碗收尾拉麵超滿足', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=赤倉温泉+食道園', lat: 36.8926, lng: 138.1795, tried: false },
+          { id: 'f2', region: '妙高赤倉', name: '赤倉觀光飯店 咖啡露臺', type: '景觀咖啡 / 輕食', price: '¥1,500–2,800', source: '精選推薦', feature: '可從雪道直接滑進來的絕景咖啡廳！招牌牛肉三明治、起司吐司配雲海雪景', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=赤倉観光ホテル+カフェテラス', lat: 36.8858, lng: 138.1712, tried: false },
+          { id: 'f3', region: '妙高赤倉', name: 'みよしや（Miyoshiya）', type: '味噌拉麵', price: '¥1,000–1,800', source: '精選推薦', feature: '白味噌加蒜香的濃厚味噌拉麵，冰天雪地滑完雪吃一碗超級暖身，還有手作蛋糕', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=みよしや+赤倉温泉', lat: 36.8921, lng: 138.1782, tried: false },
+          { id: 'f4', region: '妙高赤倉', name: 'うどんの歩（Fuu）', type: '烏龍麵 / 居酒屋', price: '¥1,200–2,500', source: '精選推薦', feature: '傳統地爐氛圍溫馨小店，招牌「阿爾卑斯起司烏龍麵」濃郁暖胃', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=うどんの歩+赤倉温泉', lat: 36.8917, lng: 138.1778, tried: false },
+
+          // 2. 金澤
+          { id: 'f5', region: '金澤', name: '關東煮 黑百合', type: '金澤關東煮', price: '¥1,500–3,500', source: '你的清單', feature: '金澤百番街內超方便！必點吸滿高湯的車麩、赤卷魚板與冬季限定香箱蟹關東煮', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=黒百合+金沢百番街', lat: 36.5782, lng: 136.6480, tried: false },
+          { id: 'f6', region: '金澤', name: 'Kaisendon Yutaka Suisan', type: '海鮮丼', price: '¥3,000–4,000', source: '你的清單', feature: '近江町市場人氣海鮮丼，北陸甜蝦與生魚片新鮮滿載', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Kaisendon+Yutaka+Suisan+Kanazawa', lat: 36.5715, lng: 136.6562, tried: false },
+          { id: 'f7', region: '金澤', name: 'Yamasan Sushi Honten（山さん寿司本店）', type: '海鮮丼 / 壽司', price: '¥3,000–4,000', source: '你的清單', feature: '近江町市場超浮誇名店，鋪滿 18 種海鮮的招牌海鮮丼視覺味覺雙重滿足', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=山さん寿司+本店+金沢', lat: 36.5718, lng: 136.6568, tried: false },
+          { id: 'f8', region: '金澤', name: 'すき焼きこづち', type: '壽喜燒', price: '¥3,000–6,000', source: '你的清單', feature: 'Google 4.9 超高分隱藏名店！冬天在金澤吃熱騰騰壽喜燒超幸福', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=すき焼きこづち+金沢', lat: 36.5612, lng: 136.6525, tried: false },
+          { id: 'f9', region: '金澤', name: '金沢炉端蔵 璃然', type: '爐端燒 / 和食', price: '¥5,000–6,000', source: '你的清單', feature: 'Google 4.7 高分！品嚐炭烤北陸當季海鮮與地酒的質感居酒屋', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=金沢炉端蔵+璃然', lat: 36.5625, lng: 136.6512, tried: false },
+          { id: 'f10', region: '金澤', name: '能登牛と厚切り極上タン 肉complete', type: '能登牛燒肉', price: '¥5,000–8,000', source: '你的清單', feature: '能登牛與厚切極上牛舌吃到飽，肉食控必訪', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=肉complete+金沢', lat: 36.5608, lng: 136.6535, tried: false },
+          { id: 'f11', region: '金澤', name: 'もりもり壽司（金澤站前店）', type: '迴轉壽司', price: '¥2,500–4,000', source: '精選推薦', feature: 'Threads 必推北陸迴轉壽司霸主！必點炙燒喉黑魚、煤氣蝦、北陸三點盛', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=もりもり寿し+金沢駅前店', lat: 36.5789, lng: 136.6492, tried: false },
+          { id: 'f12', region: '金澤', name: '宇宙軒食堂', type: '在地食堂', price: '¥1,000–1,500', source: '精選推薦', feature: 'Tabelog 百名店 70 年老食堂！招牌鐵板豬五花定食配獨門味噌醬超下飯', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=宇宙軒食堂+金沢', lat: 36.5619, lng: 136.6520, tried: false },
+
+          // 3. 白川鄉・高山
+          { id: 'f13', region: '白川鄉・高山', name: '落人（Kissa Ochudo）', type: '古民家咖啡', price: '¥1,000–1,800', source: '精選推薦', feature: '白川鄉合掌造內的圍爐裏咖啡屋！必點可續碗的暖呼呼紅豆湯與飛驒牛咖哩', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=喫茶+落人+白川郷', lat: 36.2562, lng: 136.9061, tried: false },
+          { id: 'f14', region: '白川鄉・高山', name: '白川鄉布丁之家（水布丁）', type: '甜點', price: '¥500–800', source: '精選推薦', feature: '合掌村打卡必吃清透滑順「水布丁」，散步邊吃超療癒', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=白川郷ぷりんの家', lat: 36.2575, lng: 136.9066, tried: false },
+          { id: 'f15', region: '白川鄉・高山', name: '味藏天國', type: '飛驒牛燒肉', price: '¥3,000–6,000', source: '你的清單', feature: 'JA 農協直營 CP 值最高飛驒牛燒肉！Threads 提醒 16:30 前去抽號碼牌，必點橫膈膜', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=味蔵天国+高山', lat: 36.1422, lng: 137.2528, tried: false },
+          { id: 'f16', region: '白川鄉・高山', name: '飛驒牛漢堡 Center4', type: '漢堡', price: '¥1,500–2,500', source: '你的清單', feature: 'Google 4.7 高分！限量 A5 飛驒牛漢堡多汁厚實，美式復古小店超有氣氛', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Center4+Hamburgers+Takayama', lat: 36.1419, lng: 137.2602, tried: false },
+          { id: 'f17', region: '白川鄉・高山', name: 'Hida Takayama Kyo Ya（京屋）', type: '飛驒鄉土料理', price: '¥2,000–5,000', source: '你的清單', feature: '古民家圍爐裏吃招牌飛驒牛朴葉味噌燒，氣氛與美味兼具', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=飛騨高山+京や', lat: 36.1455, lng: 137.2610, tried: false },
+          { id: 'f18', region: '白川鄉・高山', name: '飛驒牛鄉土料理 柊', type: '飛驒牛料理', price: '¥2,000–3,500', source: '你的清單', feature: 'Google 4.8 超高評分！平價就能吃到軟嫩飛驒牛定食與鄉土料理', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=飛騨牛郷土料理+柊+高山', lat: 36.1428, lng: 137.2555, tried: false },
+          { id: 'f19', region: '白川鄉・高山', name: '飛驒特牛（こって牛）', type: '飛驒牛握壽司', price: '¥800–1,200', source: '精選推薦', feature: '三町古街必排！手燒仙貝盛裝炙燒飛驒牛握壽司，連盤子都能吃掉', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=飛騨+こって牛+高山', lat: 36.1414, lng: 137.2597, tried: false },
+          { id: 'f20', region: '白川鄉・高山', name: '麵屋白川（麺屋しらかわ）', type: '高山拉麵', price: '¥950–1,200', source: '精選推薦', feature: '高山排隊拉麵名店，黑醬油細捲麵湯頭濃郁有層次，冷天暖胃首選', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=麺屋しらかわ+高山', lat: 36.1426, lng: 137.2570, tried: false },
+
+          // 4. 京都・宇治
+          { id: 'f21', region: '京都・宇治', name: 'Hoho Hojicha Uji Main Store', type: '焙茶甜點 / 咖啡', price: '¥1,000–2,000', source: '你的清單', feature: '你的筆記：「焙茶蜜！」宇治超人氣焙茶專賣店，焙茶霜淇淋與焙茶蜜香濃不膩', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Hoho+Hojicha+Uji', lat: 34.8902, lng: 135.8034, tried: false },
+          { id: 'f22', region: '京都・宇治', name: '中村藤吉 本店', type: '抹茶老舖', price: '¥1,500–2,500', source: '精選推薦', feature: '宇治抹茶代名詞！一到宇治先抽號碼牌，必吃本店限定竹筒丸十芭菲與生茶果凍', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=中村藤吉本店+宇治', lat: 34.8904, lng: 135.8005, tried: false },
+          { id: 'f23', region: '京都・宇治', name: '伊藤久右衛門（JR 宇治站前店）', type: '抹茶甜點 / 伴手禮', price: '¥1,500–2,500', source: '精選推薦', feature: '華麗季節限定抹茶聖代＋抹茶蕎麥麵，伴手禮區超好買（注意過號需重抽）', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=伊藤久右衛門+JR宇治駅前店', lat: 34.8906, lng: 135.8012, tried: false },
+          { id: 'f24', region: '京都・宇治', name: '增田茶舖', type: '抹茶霜淇淋', price: '¥500–700', source: '精選推薦', feature: '平等院表參道旁百年老舖，現撒厚厚抹茶粉的霜淇淋茶香超霸道', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=ますだ茶舗+宇治', lat: 34.8895, lng: 135.8065, tried: false },
+
+          // 5. 名古屋
+          { id: 'f25', region: '名古屋', name: 'Lyon Kashiten', type: '西點 / 甜點', price: '¥1,000–2,000', source: '你的清單', feature: '你的筆記：「HARBS 闆娘」！精緻法式西點與水果塔', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Lyon+Kashiten+Nagoya', lat: 35.1652, lng: 136.9320, tried: false },
+          { id: 'f26', region: '名古屋', name: 'Fika', type: '西點 / 塔類', price: '¥1,000–2,000', source: '你的清單', feature: '你的筆記：「HARBS 闆娘」！名古屋覺王山人氣水果塔名店，賣完就收建議早去', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Fika+覚王山+名古屋', lat: 35.1668, lng: 136.9535, tried: false },
+          { id: 'f27', region: '名古屋', name: 'biquette（ビケット）', type: '水果塔 / 餅店', price: '¥1,000–2,000', source: '你的清單', feature: '你的筆記：「HARBS 闆娘」！顏值爆表的季節水果塔與烘焙點心', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=biquette+名古屋', lat: 35.1740, lng: 136.8905, tried: false },
+          { id: 'f28', region: '名古屋', name: 'あつた蓬萊軒（松坂屋榮店）', type: '鰻魚飯三吃', price: '¥4,500–5,500', source: '精選推薦', feature: '名古屋必吃收尾大餐！炭烤酥香鰻魚飯三吃（原味→加藥味→茶泡飯）', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=あつた蓬莱軒+松坂屋店', lat: 35.1645, lng: 136.9082, tried: false },
+          { id: 'f29', region: '名古屋', name: '世界的小山將 / 矢場味噌豬排', type: '名古屋名物', price: '¥1,500–2,500', source: '精選推薦', feature: '抵達第一晚重口味首選！胡椒香氣十足的夢幻手羽先炸雞翅與濃厚八丁味噌豬排', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=世界の山ちゃん+名古屋駅', lat: 35.1709, lng: 136.8815, tried: false }
         ],
         phrases: [
           { id: 'p1', category: '餐廳點餐', zh: '不好意思，一位。', ja: 'すみません、一人です。', reading: 'Su-mi-ma-sen, hi-to-ri de-su', en: 'Excuse me, table for one, please.' },
@@ -1444,7 +1660,7 @@
           { id: 'p16', category: '交通問路', zh: '請問投幣式寄物櫃在哪裡？', ja: 'コインロッカーはどこですか？', reading: 'Ko-in rok-kā wa do-ko de-su ka?', en: 'Where are the coin lockers?' },
           { id: 'p17', category: '購物免稅', zh: '請問這裡可以免稅嗎？', ja: '免税はできますか？', reading: 'Men-ze-i wa de-ki-ma-su ka?', en: 'Is tax-free shopping available here?' },
           { id: 'p18', category: '購物免稅', zh: '請問可以試穿嗎？', ja: '試着してもいいですか？', reading: 'Shi-cha-ku shi-te mo ī de-su ka?', en: 'Can I try this on?' },
-          { id: 'p19', category: '滑雪溫泉', zh: '我是新手，想租全套雪具跟雪衣。', ja: '初心者です。スキーセットとウェアを借りたいです。', reading: 'Sho-shin-sha de-su. Su-kī set-to to u-e-a o ka-ri-ta-i de-su', en: 'I am a beginner. I would like to rent ski gear and wear.' },
+          { id: 'p19', category: '滑雪溫泉', zh: '我是單板新手，想租單板雪具跟雪衣。', ja: '初心者です。スノーボードセットとウェアを借りたいです。', reading: 'Sho-shin-sha de-su. Su-nō-bō-do set-to to u-e-a o ka-ri-ta-i de-su', en: 'I am a beginner. I would like to rent snowboard gear and wear.' },
           { id: 'p20', category: '滑雪溫泉', zh: '請問可以純泡湯（日歸溫泉）嗎？', ja: '日帰り温泉は利用できますか？', reading: 'Hi-ga-e-ri on-sen wa ri-yō de-ki-ma-su ka?', en: 'Is day-use hot spring available?' },
           { id: 'p21', category: '日常禮貌', zh: '請問洗手間在哪裡？', ja: 'トイレはどこですか？', reading: 'To-i-re wa do-ko de-su ka?', en: 'Where is the restroom?' }
         ]
@@ -1459,6 +1675,10 @@
     let dayListSortable = null;
     let phraseSortable = null;
     let expenseSortable = null;
+    let currentFoodRegion = '全部';
+    let foodSortable = null;
+    let foodLeafletMap = null;
+    let foodMarkersLayer = null;
 
     function loadData() {
       try {
@@ -1499,6 +1719,7 @@
             reminders: Array.isArray(parsed.reminders) ? parsed.reminders : defaults.reminders,
             hotels: mergedHotels,
             expenses: mergedExpenses,
+            foods: Array.isArray(parsed.foods) ? parsed.foods : defaults.foods,
             phrases: Array.isArray(parsed.phrases) ? parsed.phrases : defaults.phrases
           };
         }
@@ -1588,11 +1809,17 @@
     }
 
     function switchTab(tabName) {
-      ['itinerary', 'transport', 'hotels', 'expenses', 'phrases'].forEach(name => {
+      ['itinerary', 'transport', 'hotels', 'foodmap', 'expenses', 'phrases'].forEach(name => {
         const view = document.getElementById(`view-${name}`);
         if (view) view.classList.toggle('hidden', name !== tabName);
       });
 
+      if (tabName === 'foodmap') {
+        setTimeout(() => {
+          initOrUpdateFoodLeafletMap();
+          if (foodLeafletMap) foodLeafletMap.invalidateSize();
+        }, 60);
+      }
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const isActive = btn.dataset.tab === tabName;
         if (isActive) {
@@ -1688,10 +1915,10 @@
         if (s && e) {
           appData.settings.tripDateRange = `${formatFullCalDate(s)} – ${formatShortCalDate(e)}`;
         }
-        dateEl.textContent = appData.settings.tripDateRange || '2027/01/11 (一) – 01/25 (一)';
+        dateEl.textContent = appData.settings.tripDateRange || '2027/02/10 (三) – 02/24 (三)';
       }
       if (titleEl) titleEl.textContent = appData.settings.tripTitle || '日本中部・北陸 15 天冬日獨旅手帳';
-      if (subEl) subEl.textContent = appData.settings.tripSubtitle || '名古屋大本營 × 金澤 × 白川鄉合掌村 × 高山雪見溫泉 × 明寶三天滑雪';
+      if (subEl) subEl.textContent = appData.settings.tripSubtitle || '台中直飛名古屋 × 妙高赤倉單板粉雪 3 天 × 金澤兼六園 × 平日合掌村 × 高山新穗高 × 京都宇治抹茶';
     }
 
     function handleHeaderKeydown(e) {
@@ -1705,7 +1932,7 @@
       const dateEl = document.getElementById('tripDateRangeEl');
       const titleEl = document.getElementById('tripTitleEl');
       const subEl = document.getElementById('tripSubtitleEl');
-      const newDate = (dateEl?.textContent || '').trim() || '2027/01/11 (一) – 01/25 (一)';
+      const newDate = (dateEl?.textContent || '').trim() || '2027/02/10 (三) – 02/24 (三)';
       const newTitle = (titleEl?.textContent || '').trim() || '日本中部・北陸 15 天冬日獨旅手帳';
       const newSub = (subEl?.textContent || '').trim();
       appData.settings.tripDateRange = newDate;
@@ -2805,6 +3032,248 @@
       openModal('phraseZoomModal');
     }
 
+    // ==================== FOOD MAP (DRAGGABLE LIST + LEAFLET MAP) ====================
+    function renderFoodRegionPills() {
+      const bar = document.getElementById('foodRegionBar');
+      if (!bar) return;
+      bar.innerHTML = FOOD_REGIONS.map(r => {
+        const active = currentFoodRegion === r.key;
+        const count = r.key === '全部'
+          ? (appData.foods || []).length
+          : (appData.foods || []).filter(f => f.region === r.key).length;
+        return `
+          <button
+            type="button"
+            onclick="selectFoodRegion('${r.key}')"
+            class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition border ${
+              active
+                ? 'bg-warmwood text-white border-warmwood shadow-sm'
+                : 'bg-white/90 text-slate-600 border-slate-200 hover:bg-ice/50'
+            }"
+          >
+            ${r.label} <span class="opacity-75">(${count})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectFoodRegion(regionKey) {
+      currentFoodRegion = (currentFoodRegion === regionKey && regionKey !== '全部') ? '全部' : regionKey;
+      renderFoodMap();
+    }
+
+    function getFilteredFoods() {
+      const q = (document.getElementById('foodSearchInput')?.value || '').trim().toLowerCase();
+      const onlySaved = !!document.getElementById('foodOnlySavedCheck')?.checked;
+      return (appData.foods || []).filter(f => {
+        if (currentFoodRegion !== '全部' && f.region !== currentFoodRegion) return false;
+        if (onlySaved && f.source !== '你的清單') return false;
+        if (q) {
+          const hay = `${f.name} ${f.type} ${f.region} ${f.feature} ${f.price}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function initOrUpdateFoodLeafletMap() {
+      const mapEl = document.getElementById('foodLeafletMap');
+      if (!mapEl || typeof L === 'undefined') return;
+      if (!foodLeafletMap) {
+        foodLeafletMap = L.map('foodLeafletMap', { scrollWheelZoom: false }).setView([36.15, 137.25], 7);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(foodLeafletMap);
+        foodMarkersLayer = L.layerGroup().addTo(foodLeafletMap);
+      }
+      foodMarkersLayer.clearLayers();
+      const filtered = getFilteredFoods();
+      const bounds = [];
+      filtered.forEach(f => {
+        if (typeof f.lat === 'number' && typeof f.lng === 'number' && !isNaN(f.lat) && !isNaN(f.lng)) {
+          const marker = L.marker([f.lat, f.lng]);
+          const mapsLink = f.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.name + ' ' + f.region)}`;
+          marker.bindPopup(`
+            <div style="min-width:170px;font-family:sans-serif;">
+              <div style="font-weight:700;font-size:13px;color:#2D3A45;">${escapeHtml(f.name)}</div>
+              <div style="font-size:11px;color:#B87654;margin-top:2px;">${escapeHtml(f.region)} • ${escapeHtml(f.price || '')}</div>
+              <div style="font-size:11px;color:#475569;margin-top:4px;">${escapeHtml(f.feature || '')}</div>
+              <a href="${escapeHtml(mapsLink)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:11px;font-weight:700;color:#3E5C58;text-decoration:underline;">📍 開啟 Google Maps 導航</a>
+            </div>
+          `);
+          marker._foodId = f.id;
+          marker.addTo(foodMarkersLayer);
+          bounds.push([f.lat, f.lng]);
+        }
+      });
+      const regionMeta = FOOD_REGIONS.find(r => r.key === currentFoodRegion);
+      if (bounds.length === 1) {
+        foodLeafletMap.setView(bounds[0], 15);
+      } else if (bounds.length > 1) {
+        foodLeafletMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+      } else if (regionMeta) {
+        foodLeafletMap.setView(regionMeta.center, regionMeta.zoom);
+      }
+    }
+
+    function focusFoodOnMap(id) {
+      const f = (appData.foods || []).find(x => x.id === id);
+      if (!f || !foodLeafletMap || typeof f.lat !== 'number' || typeof f.lng !== 'number') return;
+      foodLeafletMap.flyTo([f.lat, f.lng], 16, { duration: 0.6 });
+      foodMarkersLayer.eachLayer(layer => {
+        if (layer._foodId === id) layer.openPopup();
+      });
+      document.getElementById('foodLeafletMap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function toggleFoodTried(id) {
+      const f = (appData.foods || []).find(x => x.id === id);
+      if (!f) return;
+      f.tried = !f.tried;
+      persistData(f.tried ? `已標記吃過「${f.name}」` : `已取消標記「${f.name}」`);
+      renderFoodMap();
+    }
+
+    function renderFoodMap() {
+      renderFoodRegionPills();
+      const list = document.getElementById('foodList');
+      if (!list) return;
+      const filtered = getFilteredFoods();
+      const countEl = document.getElementById('foodMapCount');
+      if (countEl) countEl.textContent = `顯示 ${filtered.length} 間`;
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-sm text-slate-400">這個條件下還沒有美食，點右上角「＋ 新增美食」加一間吧！</div>`;
+      } else {
+        list.innerHTML = filtered.map(f => {
+          const mapsLink = f.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.name + ' ' + f.region)}`;
+          const srcBadge = f.source === '你的清單'
+            ? 'bg-amber-100 text-amber-800'
+            : (f.source === '精選推薦' ? 'bg-rose-100 text-rose-700' : 'bg-sky-100 text-sky-700');
+          return `
+            <div data-food-id="${f.id}" class="glass-card rounded-2xl p-3.5 sm:p-4 flex items-start gap-2.5 transition ${f.tried ? 'opacity-65 bg-slate-50/80' : ''}">
+              <div class="drag-handle pt-1 text-slate-400 hover:text-pine shrink-0" title="拖曳調整順序">⋮⋮</div>
+              <input type="checkbox" ${f.tried ? 'checked' : ''} onchange="toggleFoodTried('${f.id}')" class="mt-1.5 rounded text-pine focus:ring-pine cursor-pointer shrink-0" title="標記已吃過" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-pine/10 text-pine">${escapeHtml(f.region)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${srcBadge}">${f.source === '你的清單' ? '⭐ 你的清單' : (f.source === '精選推薦' ? '🔥 精選推薦' : '✨ 自訂')}</span>
+                  ${f.type ? `<span class="text-[11px] text-slate-500 font-medium">${escapeHtml(f.type)}</span>` : ''}
+                  ${f.price ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">${escapeHtml(f.price)}</span>` : ''}
+                </div>
+                <div class="font-display text-sm sm:text-base font-bold text-slateink mt-1 ${f.tried ? 'line-through' : ''}">
+                  ${escapeHtml(f.name)}
+                </div>
+                ${f.feature ? `<p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(f.feature)}</p>` : ''}
+                <div class="flex items-center gap-2 mt-2 flex-wrap text-xs">
+                  <button type="button" onclick="focusFoodOnMap('${f.id}')" class="px-2.5 py-1 rounded-lg bg-ice/70 hover:bg-ice text-pine font-bold transition">🗺️ 地圖定位</button>
+                  <a href="${escapeHtml(mapsLink)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold transition">📍 Google Maps</a>
+                  <button type="button" onclick="openFoodModal('${f.id}')" class="px-2 py-1 rounded-lg text-slate-500 hover:text-pine hover:bg-slate-100 transition">編輯</button>
+                  <button type="button" onclick="confirmDelete('foods', '${f.id}', '${escapeHtml(f.name).replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">刪除</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (foodSortable) {
+        foodSortable.destroy();
+        foodSortable = null;
+      }
+      if (typeof Sortable !== 'undefined' && filtered.length > 1) {
+        foodSortable = new Sortable(list, {
+          animation: 180,
+          handle: '.drag-handle',
+          ghostClass: 'sortable-ghost',
+          chosenClass: 'sortable-chosen',
+          onEnd: () => {
+            const visibleIds = Array.from(list.children).map(el => el.dataset.foodId).filter(Boolean);
+            const mapById = new Map((appData.foods || []).map(x => [x.id, x]));
+            const reorderedVisible = visibleIds.map(id => mapById.get(id)).filter(Boolean);
+            const visibleSet = new Set(visibleIds);
+            const result = [];
+            let vIdx = 0;
+            (appData.foods || []).forEach(item => {
+              if (visibleSet.has(item.id)) {
+                result.push(reorderedVisible[vIdx++]);
+              } else {
+                result.push(item);
+              }
+            });
+            appData.foods = result;
+            persistData('已更新美食清單順序');
+          }
+        });
+      }
+
+      if (!document.getElementById('view-foodmap')?.classList.contains('hidden')) {
+        initOrUpdateFoodLeafletMap();
+      }
+    }
+
+    function openFoodModal(editId = null) {
+      document.getElementById('foodForm').reset();
+      document.getElementById('editFoodId').value = '';
+      if (editId) {
+        const f = (appData.foods || []).find(x => x.id === editId);
+        if (!f) return;
+        document.getElementById('foodModalTitle').textContent = '編輯美食項目';
+        document.getElementById('editFoodId').value = f.id;
+        document.getElementById('fdRegion').value = f.region || '名古屋';
+        document.getElementById('fdType').value = f.type || '';
+        document.getElementById('fdName').value = f.name || '';
+        document.getElementById('fdPrice').value = f.price || '';
+        document.getElementById('fdSource').value = f.source || '自訂新增';
+        document.getElementById('fdFeature').value = f.feature || '';
+        document.getElementById('fdMapsUrl').value = f.mapsUrl || '';
+        document.getElementById('fdLat').value = f.lat ?? '';
+        document.getElementById('fdLng').value = f.lng ?? '';
+      } else {
+        document.getElementById('foodModalTitle').textContent = '新增美食清單';
+        if (currentFoodRegion !== '全部') {
+          document.getElementById('fdRegion').value = currentFoodRegion;
+        }
+      }
+      openModal('foodModal');
+    }
+
+    function saveFoodItem(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editFoodId').value;
+      const region = document.getElementById('fdRegion').value;
+      const name = document.getElementById('fdName').value.trim();
+      const regionMeta = FOOD_REGIONS.find(r => r.key === region) || FOOD_REGIONS[0];
+      const latVal = parseFloat(document.getElementById('fdLat').value);
+      const lngVal = parseFloat(document.getElementById('fdLng').value);
+      const existing = editId ? (appData.foods || []).find(x => x.id === editId) : null;
+
+      const payload = {
+        id: editId || 'f_' + Date.now(),
+        region,
+        type: document.getElementById('fdType').value.trim(),
+        name,
+        price: document.getElementById('fdPrice').value.trim(),
+        source: document.getElementById('fdSource').value,
+        feature: document.getElementById('fdFeature').value.trim(),
+        mapsUrl: document.getElementById('fdMapsUrl').value.trim() || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' ' + region)}`,
+        lat: !isNaN(latVal) ? latVal : (existing?.lat ?? regionMeta.center[0]),
+        lng: !isNaN(lngVal) ? lngVal : (existing?.lng ?? regionMeta.center[1]),
+        tried: existing ? !!existing.tried : false
+      };
+
+      if (!Array.isArray(appData.foods)) appData.foods = [];
+      if (editId) {
+        const idx = appData.foods.findIndex(x => x.id === editId);
+        if (idx > -1) appData.foods[idx] = payload;
+      } else {
+        appData.foods.unshift(payload);
+      }
+      closeModal('foodModal');
+      persistData(editId ? '已更新美食項目' : '已新增至美食地圖！');
+      renderFoodMap();
+    }
+
     // ==================== MODALS & CRUD ACTIONS ====================
     function openModal(id) {
       const m = document.getElementById(id);
@@ -3205,6 +3674,7 @@
         if (collection === 'reminders') renderReminders();
         if (collection === 'hotels') renderHotels();
         if (collection === 'expenses') renderExpenses();
+        if (collection === 'foods') renderFoodMap();
         if (collection === 'phrases') renderPhrases();
       };
       openModal('confirmModal');
@@ -3212,7 +3682,7 @@
 
     function openResetConfirm() {
       document.getElementById('confirmTitle').textContent = '重設回預設行程？';
-      document.getElementById('confirmMessage').textContent = '將會清除目前所有手動修改，並還原成 1/11–1/25 預設行程表。';
+      document.getElementById('confirmMessage').textContent = '將會清除目前所有手動修改，並還原成 2/10–2/24 預設行程表與美食地圖。';
       const btn = document.getElementById('confirmActionBtn');
       btn.onclick = () => {
         appData = getDefaultData();
@@ -3230,7 +3700,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'japan_winter_trip_1_11_to_1_25.json';
+        a.download = 'japan_winter_trip_2027_0210_0224.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -3255,7 +3725,8 @@
               ...parsed,
               settings: { ...defaults.settings, ...(parsed.settings || {}) },
               reminders: Array.isArray(parsed.reminders) ? parsed.reminders : defaults.reminders,
-              phrases: Array.isArray(parsed.phrases) ? parsed.phrases : defaults.phrases
+              foods: Array.isArray(parsed.foods) ? parsed.foods : defaults.foods,
+            phrases: Array.isArray(parsed.phrases) ? parsed.phrases : defaults.phrases
             };
             persistData('匯入備份成功！');
             renderAll();
@@ -3337,6 +3808,7 @@
       renderHotels();
       renderExpenses();
       renderPhraseCategories();
+      renderFoodMap();
       renderPhrases();
       updateDashboardStats();
     }
