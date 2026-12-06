@@ -56,12 +56,12 @@
     /* Sticky Day header positioned cleanly right below the sticky nav bar */
     .day-sticky-header {
       position: sticky;
-      top: 58px;
+      top: 72px;
       z-index: 20;
     }
     @media (min-width: 640px) {
       .day-sticky-header {
-        top: 122px;
+        top: 136px;
       }
     }
     .z-25 { z-index: 25; }
@@ -3141,15 +3141,19 @@
         const colorKey = (d.color && DAY_BADGE_COLORS[d.color]) ? d.color : 'pine';
         const hex = DAY_BADGE_COLORS[colorKey].hex;
         const shortDate = (d.date || '').replace(/\s*\(.+\)/, '');
+        const cityLabel = (d.city || '').replace(/（平日）/g, '').replace(/\s+/g, '');
         return `
           <button
             type="button"
             onclick="jumpToDay(${d.day})"
-            class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-ice/70 border border-slate-200/90 text-xs font-bold text-slateink whitespace-nowrap transition flex items-center gap-1.5 shrink-0 shadow-2xs"
+            class="px-2.5 py-1.5 rounded-xl bg-white/95 hover:bg-ice/70 border border-slate-200/90 text-left whitespace-nowrap transition flex flex-col justify-center shrink-0 shadow-2xs"
           >
-            <span class="w-2 h-2 rounded-full shrink-0" style="background:${hex}"></span>
-            <span>D${d.day}</span>
-            <span class="text-[11px] font-medium text-slate-500">${escapeHtml(shortDate)}</span>
+            <div class="flex items-center gap-1 text-[11px] font-bold text-slateink leading-tight">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${hex}"></span>
+              <span>D${d.day}</span>
+              <span class="font-medium text-slate-400">${escapeHtml(shortDate)}</span>
+            </div>
+            <div class="text-[11px] font-bold text-pine leading-tight mt-0.5">${escapeHtml(cityLabel)}</div>
           </button>
         `;
       }).join('');
@@ -3163,7 +3167,7 @@
       setTimeout(() => {
         const card = document.querySelector(`[data-day-num="${dayNum}"]`);
         if (card) {
-          const y = card.getBoundingClientRect().top + window.scrollY - 125;
+          const y = card.getBoundingClientRect().top + window.scrollY - 140;
           window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
         }
       }, 40);
