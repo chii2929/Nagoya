@@ -595,15 +595,14 @@
             <p class="text-xs text-slate-500 mt-0.5">整合你的 Google Maps 儲存清單與 Threads / Tabelog 高分推薦！點擊卡片可於地圖定位，按住「⋮⋮」自由拖曳排序。</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <a
-              href="https://maps.app.goo.gl/7skLwsYj1ZmTw9BGA"
-              target="_blank"
-              rel="noopener"
-              class="px-3 py-2 rounded-xl bg-white hover:bg-ice/60 border border-slate-200 text-slate-700 text-xs font-bold shadow-xs transition flex items-center gap-1 whitespace-nowrap"
-              title="開啟你即時更新的 Google Maps 原始清單"
+            <button
+              type="button"
+              onclick="openMapsImportModal()"
+              class="px-3.5 py-2 rounded-xl bg-pine hover:bg-slateink text-white text-xs font-bold shadow-sm transition flex items-center gap-1 whitespace-nowrap"
+              title="貼上 Google Maps 清單連結、清單文字或 CSV，自動分類地區並過濾重複"
             >
-              <span>📍</span> 開啟我的 Maps 清單
-            </a>
+              <span>🔄</span> 一鍵更新 Maps 清單
+            </button>
             <button onclick="openFoodModal()" class="px-4 py-2 rounded-xl bg-warmwood hover:bg-amber-800 text-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1">
               <span>＋</span> 新增美食
             </button>
@@ -1302,6 +1301,69 @@
     </div>
   </div>
 
+  <!-- 10. Google Maps List One-Click Importer & Deduplicator Modal -->
+  <div id="mapsImportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display text-lg font-bold text-slateink">🔄 一鍵更新 Google Maps 清單</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">支援多個清單連結！自動辨識對應地區、整理價位特色，並智慧過濾重複店家。</p>
+        </div>
+        <button onclick="closeModal('mapsImportModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500">✕</button>
+      </div>
+
+      <!-- Saved Maps Lists Pills -->
+      <div class="p-3 rounded-2xl bg-snow border border-slate-200/80 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold text-slateink">📌 已儲存的 Google Maps 清單</span>
+          <span class="text-[10px] text-slate-400">可存多個清單隨時切換</span>
+        </div>
+        <div id="savedMapsListsContainer" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex gap-1.5 pt-1">
+          <input type="text" id="mapsUrlInput" placeholder="貼上任何 Google Maps 清單連結 (maps.app.goo.gl/...)" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pine/40" />
+          <button type="button" id="mapsFetchBtn" onclick="fetchFromMapsUrl()" class="px-3.5 py-2 rounded-xl bg-pine hover:bg-slateink text-white text-xs font-bold whitespace-nowrap transition">
+            ⚡ 抓取更新
+          </button>
+        </div>
+        <div id="mapsFetchStatus" class="hidden text-[11px] rounded-xl px-3 py-2"></div>
+      </div>
+
+      <!-- Fallback / 100% Reliable Paste Mode + CSV Upload -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <label class="text-xs font-bold text-slate-700">📋 方式二（100% 成功）：從 Maps 清單「全選複製貼上」或上傳 CSV</label>
+          <label class="px-2.5 py-1 rounded-lg bg-ice/80 hover:bg-ice text-pine text-[11px] font-bold cursor-pointer transition">
+            📂 上傳 Takeout CSV
+            <input type="file" accept=".csv,.txt" class="hidden" onchange="handleMapsCsvUpload(event)" />
+          </label>
+        </div>
+        <textarea
+          id="mapsPasteInput"
+          rows="5"
+          placeholder="打開你的 Google Maps 清單頁面 → 全選複製 (Ctrl+A, Ctrl+C) → 直接貼在這裡！&#10;系統會自動抓出每家店名、評分、價位、類型、你的筆記，自動分類地區並過濾已存在的重複項目。"
+          class="w-full rounded-2xl border border-slate-200 p-3 text-xs bg-snow/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-warmwood/40"
+        ></textarea>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-slate-500">無法自動判斷地區時預設歸類：</span>
+            <select id="mapsDefaultRegion" class="rounded-lg border border-slate-200 px-2 py-1 text-xs bg-white">
+              <option value="名古屋">🍗 名古屋</option>
+              <option value="妙高赤倉">⛷️ 妙高赤倉</option>
+              <option value="金澤">🦀 金澤</option>
+              <option value="白川鄉・高山">🥩 白川鄉・高山</option>
+              <option value="京都・宇治">🍵 京都・宇治</option>
+            </select>
+          </div>
+          <button type="button" onclick="parseAndImportPastedMapsText()" class="px-4 py-2 rounded-xl bg-warmwood hover:bg-amber-800 text-white text-xs font-bold shadow-sm transition">
+            ✨ 自動整理並去重匯入
+          </button>
+        </div>
+      </div>
+
+      <div id="mapsImportPreview" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 space-y-1"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slateink text-white text-xs sm:text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
     已儲存變更
@@ -1636,6 +1698,9 @@
           { id: 'e5', title: '15 天每日餐飲、飛驒牛、金澤海鮮、宇治抹茶', category: '餐飲', amount: 15000, currency: 'TWD', isoDate: '2027-02-10', endIsoDate: '2027-02-24', date: '2/10 (三) – 2/24 (三)', isEstimate: true },
           { id: 'e6', title: '門票與體驗（兼六園、美術館、飛驒之里點燈、名花之里、泡湯）', category: '門票與體驗', amount: 12000, currency: 'JPY', isoDate: '2027-02-16', endIsoDate: '2027-02-21', date: '2/16 (二) – 2/21 (日)', isEstimate: true }
         ],
+        savedMapsLists: [
+          { id: 'ml1', name: '名古屋清單（主清單）', url: 'https://maps.app.goo.gl/7skLwsYj1ZmTw9BGA' }
+        ],
         foods: [
           // 1. 妙高赤倉
           { id: 'f1', region: '妙高赤倉', name: '食道園（Shokudoen）', type: '燒肉 / 拉麵', price: '¥2,500–4,500', source: '精選推薦', feature: '赤倉溫泉街超人氣名店！滑雪完必吃牛五花＋牛橫膈膜燒肉，再點一碗收尾拉麵超滿足', mapsUrl: 'https://www.google.com/maps/search/?api=1&query=赤倉温泉+食道園', lat: 36.8926, lng: 138.1795, tried: false },
@@ -1784,6 +1849,7 @@
             reminders: Array.isArray(parsed.reminders) ? parsed.reminders : defaults.reminders,
             hotels: mergedHotels,
             expenses: mergedExpenses,
+            savedMapsLists: Array.isArray(parsed.savedMapsLists) ? parsed.savedMapsLists : defaults.savedMapsLists,
             foods: Array.isArray(parsed.foods) ? parsed.foods : defaults.foods,
             phrases: Array.isArray(parsed.phrases) ? parsed.phrases : defaults.phrases
           };
@@ -3416,6 +3482,321 @@
       renderFoodMap();
     }
 
+    // ==================== GOOGLE MAPS LIST IMPORTER & DEDUPLICATOR ====================
+    function normalizeFoodKey(name) {
+      return String(name || '')
+        .toLowerCase()
+        .replace(/[\s\u3000・･\-_()（）【】\[\]「」『』.,。、!！?？]/g, '')
+        .replace(/飛騨/g, '飛驒')
+        .replace(/金沢/g, '金澤')
+        .replace(/寿し|寿司/g, '壽司');
+    }
+
+    function classifyFoodRegion(name, feature, lat, lng, fallbackRegion = '名古屋') {
+      const text = `${name || ''} ${feature || ''}`;
+      if (typeof lat === 'number' && typeof lng === 'number' && !isNaN(lat) && !isNaN(lng)) {
+        if (lat > 36.75 && lng > 137.8) return '妙高赤倉';
+        if (lat > 36.4 && lng < 136.85) return '金澤';
+        if (lat > 35.9 && lat <= 36.45 && lng >= 136.8 && lng <= 137.7) return '白川鄉・高山';
+        if (lat < 35.15 && lng < 136.1) return '京都・宇治';
+        if (lat >= 35.0 && lat <= 35.4 && lng >= 136.6 && lng <= 137.2) return '名古屋';
+      }
+      if (/妙高|赤倉|myoko|akakura|新潟|食道園|みよしや|提灯座/i.test(text)) return '妙高赤倉';
+      if (/金澤|金沢|kanazawa|近江町|兼六園|東茶屋|尾山|鈴木大拙|卯辰山|能登|黑百合|黒百合|もりもり|宇宙軒|璃然|こづち|滿天の湯|yamasan|yutaka/i.test(text)) return '金澤';
+      if (/高山|飛驒|飛騨|takayama|hida|白川鄉|白川郷|合掌|平湯|新穗高|味藏|味蔵|center4|京や|kyo ya|柊|落人|こって牛|麺屋しらかわ|飛驒之里/i.test(text)) return '白川鄉・高山';
+      if (/宇治|京都|uji|kyoto|hoho|hojicha|焙茶|中村藤吉|伊藤久右衛門|平等院|增田茶舖|抹茶共和國/i.test(text)) return '京都・宇治';
+      if (/名古屋|nagoya|榮|大須|熱田|蓬萊軒|蓬莱軒|矢場|山ちゃん|名花之里|harb|fika|biquette|lyon|覺王山|覚王山/i.test(text)) return '名古屋';
+      return fallbackRegion;
+    }
+
+    function openMapsImportModal() {
+      renderSavedMapsLists();
+      const statusEl = document.getElementById('mapsFetchStatus');
+      const prevEl = document.getElementById('mapsImportPreview');
+      if (statusEl) statusEl.classList.add('hidden');
+      if (prevEl) prevEl.classList.add('hidden');
+      openModal('mapsImportModal');
+    }
+
+    function renderSavedMapsLists() {
+      const box = document.getElementById('savedMapsListsContainer');
+      if (!box) return;
+      const lists = Array.isArray(appData.savedMapsLists) ? appData.savedMapsLists : [];
+      box.innerHTML = lists.map(l => `
+        <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px]">
+          <button type="button" onclick="selectSavedMapsUrl('${escapeHtml(l.url)}')" class="font-bold text-pine hover:underline">${escapeHtml(l.name)}</button>
+          <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" title="開啟原清單" class="text-slate-400 hover:text-slate-700">↗</a>
+          ${lists.length > 1 ? `<button type="button" onclick="removeSavedMapsUrl('${l.id}')" class="text-slate-300 hover:text-rose-500 ml-0.5">×</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function selectSavedMapsUrl(url) {
+      const inp = document.getElementById('mapsUrlInput');
+      if (inp) inp.value = url;
+    }
+
+    function removeSavedMapsUrl(id) {
+      appData.savedMapsLists = (appData.savedMapsLists || []).filter(x => x.id !== id);
+      persistData('已移除儲存清單');
+      renderSavedMapsLists();
+    }
+
+    function saveMapsUrlIfNew(url) {
+      if (!url || !/^https?:\/\//i.test(url)) return;
+      if (!Array.isArray(appData.savedMapsLists)) appData.savedMapsLists = [];
+      if (!appData.savedMapsLists.some(x => x.url === url)) {
+        appData.savedMapsLists.push({
+          id: 'ml_' + Date.now(),
+          name: `清單 #${appData.savedMapsLists.length + 1}`,
+          url
+        });
+        persistData();
+        renderSavedMapsLists();
+      }
+    }
+
+    async function fetchFromMapsUrl() {
+      const url = (document.getElementById('mapsUrlInput')?.value || '').trim();
+      const statusEl = document.getElementById('mapsFetchStatus');
+      const btn = document.getElementById('mapsFetchBtn');
+      if (!url || !/^https?:\/\//i.test(url)) {
+        showToast('請貼上有效的 Google Maps 連結喔！');
+        return;
+      }
+      saveMapsUrlIfNew(url);
+      if (statusEl) {
+        statusEl.className = 'text-[11px] rounded-xl px-3 py-2 bg-ice/70 text-pine font-medium';
+        statusEl.textContent = '⏳ 正在嘗試連線解析 Google Maps 清單內容...';
+        statusEl.classList.remove('hidden');
+      }
+      if (btn) btn.disabled = true;
+
+      try {
+        // Attempt reader proxy (works on many public pages without CORS block)
+        const resp = await fetch(`https://r.jina.ai/${url}`, { headers: { 'Accept': 'text/plain' } });
+        const text = await resp.text();
+        const items = extractPlacesFromRawText(text);
+        if (items.length > 0) {
+          const res = mergeImportedFoods(items);
+          if (statusEl) {
+            statusEl.className = 'text-[11px] rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 font-bold';
+            statusEl.textContent = `✅ 抓取成功！新增 ${res.added} 間、更新補充 ${res.updated} 間、自動過濾重複 ${res.skipped} 間！`;
+          }
+        } else {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] rounded-xl px-3 py-2 bg-amber-50 text-amber-800 leading-relaxed';
+            statusEl.innerHTML = `⚠️ Google Maps 分享清單採用動態載入防爬保護，無法由瀏覽器直接背景抓取。<br>👉 請點 <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="underline font-bold">這裡開啟清單</a> → <strong>全選複製 (Ctrl+A, Ctrl+C)</strong> → 貼到下方框框按「自動整理並去重匯入」即可 3 秒完成！`;
+          }
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-[11px] rounded-xl px-3 py-2 bg-amber-50 text-amber-800 leading-relaxed';
+          statusEl.innerHTML = `⚠️ 瀏覽器跨域限制無法直接抓取 Google Maps 頁面。<br>👉 請點 <a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="underline font-bold">這裡開啟清單</a> → <strong>全選複製 (Ctrl+A, Ctrl+C)</strong> → 貼到下方框框按「自動整理並去重匯入」即可 3 秒完成！`;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function extractPlacesFromRawText(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const ignoreRe = /^(Google 地圖|Google Maps|搜尋|登入|分享|追蹤|路線|網站|已儲存|新增備註|編輯清單|隱藏|展開|評論|相片|關於|營業中|已打烊|星期[一二三四五六日]|\d+\s*個地點|複製連結|儲存)$/i;
+      const ratingRe = /^(\d\.\d)\s*\(([\d,]+)\)/;
+      const priceRe = /(¥[\d,]+(?:[–\-~～]¥?[\d,]+)?|\$\$+)/;
+      const coordRe = /(-?\d{2}\.\d{3,})[,\s]+(-?\d{2,3}\.\d{3,})/;
+
+      const results = [];
+      let current = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (ignoreRe.test(line) || line.length > 140) continue;
+
+        const rMatch = line.match(ratingRe);
+        if (rMatch) {
+          // Previous non-ignored line is very likely the place name!
+          if (!current && i > 0 && !ignoreRe.test(lines[i - 1])) {
+            current = { name: lines[i - 1], rating: rMatch[1], reviews: rMatch[2], price: '', type: '', feature: '' };
+          } else if (current && !current.rating) {
+            current.rating = rMatch[1];
+            current.reviews = rMatch[2];
+          }
+          const pMatch = line.match(priceRe);
+          if (pMatch && current) current.price = pMatch[1];
+          // Category might follow "·"
+          const parts = line.split('·').map(s => s.trim());
+          if (parts.length > 1 && current) {
+            const cat = parts.find(p => !ratingRe.test(p) && !priceRe.test(p) && p.length <= 20);
+            if (cat) current.type = cat;
+          }
+          continue;
+        }
+
+        // If line looks like a bullet or numbered item: "1. 店名 - 備註" or "店名 | 價位 | 特色"
+        if (/[|｜]/.test(line)) {
+          if (current) { results.push(current); current = null; }
+          const cols = line.split(/[|｜]/).map(s => s.trim());
+          if (cols[0]) {
+            results.push({
+              name: cols[0].replace(/^\d+[\.\)）、]\s*/, ''),
+              price: cols.find(c => priceRe.test(c)) || '',
+              type: cols[1] && !priceRe.test(cols[1]) ? cols[1] : '',
+              feature: cols.slice(2).join('｜')
+            });
+          }
+          continue;
+        }
+
+        // Look ahead: if NEXT line has a rating, THIS line starts a new Google Maps card!
+        if (i + 1 < lines.length && ratingRe.test(lines[i + 1])) {
+          if (current) results.push(current);
+          current = { name: line.replace(/^\d+[\.\)）、]\s*/, ''), rating: '', price: '', type: '', feature: '' };
+          continue;
+        }
+
+        if (current) {
+          const pMatch = line.match(priceRe);
+          if (pMatch && !current.price) current.price = pMatch[1];
+          const cMatch = line.match(coordRe);
+          if (cMatch) {
+            current.lat = parseFloat(cMatch[1]);
+            current.lng = parseFloat(cMatch[2]);
+            continue;
+          }
+          if (!current.type && line.length <= 16 && !/^http/i.test(line)) {
+            current.type = line.replace(/^·\s*/, '');
+          } else if (!/^http/i.test(line)) {
+            current.feature = current.feature ? `${current.feature}；${line}` : line;
+          }
+        }
+      }
+      if (current) results.push(current);
+
+      // Fallback: if user pasted simple 1-line-per-store list without ratings
+      if (results.length === 0) {
+        lines.forEach(line => {
+          if (ignoreRe.test(line) || /^https?:\/\//i.test(line)) return;
+          const clean = line.replace(/^\d+[\.\)）、\-•]\s*/, '').trim();
+          if (clean.length >= 2 && clean.length <= 60) {
+            results.push({ name: clean, price: '', type: '', feature: '' });
+          }
+        });
+      }
+      return results;
+    }
+
+    function mergeImportedFoods(rawItems) {
+      if (!Array.isArray(appData.foods)) appData.foods = [];
+      const fallbackRegion = document.getElementById('mapsDefaultRegion')?.value || '名古屋';
+      const existingByKey = new Map(appData.foods.map(f => [normalizeFoodKey(f.name), f]));
+      let added = 0, updated = 0, skipped = 0;
+
+      rawItems.forEach((item, idx) => {
+        const name = (item.name || '').trim();
+        if (!name || name.length < 2) return;
+        const key = normalizeFoodKey(name);
+        if (!key) return;
+
+        const featureParts = [];
+        if (item.rating) featureParts.push(`Google ★${item.rating}`);
+        if (item.feature) featureParts.push(item.feature);
+        const featureText = featureParts.join('｜');
+
+        if (existingByKey.has(key)) {
+          const ex = existingByKey.get(key);
+          let changed = false;
+          if (!ex.price && item.price) { ex.price = item.price; changed = true; }
+          if (!ex.type && item.type) { ex.type = item.type; changed = true; }
+          if (item.feature && !(ex.feature || '').includes(item.feature)) {
+            ex.feature = ex.feature ? `${ex.feature}｜${item.feature}` : featureText;
+            changed = true;
+          }
+          if (changed) updated++;
+          else skipped++;
+          return;
+        }
+
+        const region = classifyFoodRegion(name, `${item.type || ''} ${featureText}`, item.lat, item.lng, fallbackRegion);
+        const regionMeta = FOOD_REGIONS.find(r => r.key === region) || FOOD_REGIONS[0];
+        const newFood = {
+          id: `f_${Date.now()}_${idx}`,
+          region,
+          name,
+          type: item.type || 'Maps 清單',
+          price: item.price || '',
+          source: '你的清單',
+          feature: featureText || '從 Google Maps 清單自動匯入',
+          mapsUrl: item.mapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name + ' ' + region)}`,
+          lat: typeof item.lat === 'number' ? item.lat : regionMeta.center[0] + (Math.random() - 0.5) * 0.008,
+          lng: typeof item.lng === 'number' ? item.lng : regionMeta.center[1] + (Math.random() - 0.5) * 0.008,
+          tried: false
+        };
+        appData.foods.unshift(newFood);
+        existingByKey.set(key, newFood);
+        added++;
+      });
+
+      if (added > 0 || updated > 0) {
+        persistData(`✅ 已新增 ${added} 間美食（過濾重複 ${skipped} 間）`);
+        renderFoodMap();
+      }
+      return { added, updated, skipped };
+    }
+
+    function parseAndImportPastedMapsText() {
+      const raw = document.getElementById('mapsPasteInput')?.value || '';
+      if (!raw.trim()) {
+        showToast('請先貼上從 Google Maps 清單複製的文字喔！');
+        return;
+      }
+      const items = extractPlacesFromRawText(raw);
+      const res = mergeImportedFoods(items);
+      const prevEl = document.getElementById('mapsImportPreview');
+      if (prevEl) {
+        prevEl.classList.remove('hidden');
+        prevEl.innerHTML = `
+          <div class="font-bold">🎉 自動整理＆去重完成！</div>
+          <div>• 新增進美食地圖：<strong>${res.added}</strong> 間（已自動分配對應區域與地圖座標）</div>
+          <div>• 補充更新舊資料：<strong>${res.updated}</strong> 間</div>
+          <div>• 自動過濾重複：<strong>${res.skipped}</strong> 間</div>
+        `;
+      }
+      document.getElementById('mapsPasteInput').value = '';
+    }
+
+    function handleMapsCsvUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target.result || '');
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        const items = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || lines[i].split(',');
+          const clean = (s) => String(s || '').replace(/^"|"$/g, '').trim();
+          const title = clean(cols[0]);
+          const note = clean(cols[1]);
+          const url = clean(cols[2]);
+          if (title) {
+            items.push({ name: title, feature: note, mapsUrl: /^https?:/i.test(url) ? url : '' });
+          }
+        }
+        const res = mergeImportedFoods(items);
+        const prevEl = document.getElementById('mapsImportPreview');
+        if (prevEl) {
+          prevEl.classList.remove('hidden');
+          prevEl.innerHTML = `
+            <div class="font-bold">📂 CSV 匯入＆去重完成！</div>
+            <div>• 新增：<strong>${res.added}</strong> 間 ｜ 補充更新：<strong>${res.updated}</strong> 間 ｜ 過濾重複：<strong>${res.skipped}</strong> 間</div>
+          `;
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
     // ==================== MODALS & CRUD ACTIONS ====================
     function openModal(id) {
       const m = document.getElementById(id);
@@ -3867,7 +4248,8 @@
               ...parsed,
               settings: { ...defaults.settings, ...(parsed.settings || {}) },
               reminders: Array.isArray(parsed.reminders) ? parsed.reminders : defaults.reminders,
-              foods: Array.isArray(parsed.foods) ? parsed.foods : defaults.foods,
+              savedMapsLists: Array.isArray(parsed.savedMapsLists) ? parsed.savedMapsLists : defaults.savedMapsLists,
+            foods: Array.isArray(parsed.foods) ? parsed.foods : defaults.foods,
             phrases: Array.isArray(parsed.phrases) ? parsed.phrases : defaults.phrases
             };
             persistData('匯入備份成功！');
